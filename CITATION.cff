@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+title: "Clinical Angles Engine (Movalytics)"
+message: "If you use this software, please cite the accompanying paper."
+type: software
+authors:
+  - family-names: Kardolus
+    given-names: Joey
+    affiliation: Babon Innovations B.V.
+  - family-names: Hendriks
+    given-names: Daan
+    affiliation: Babon Innovations B.V.
+repository-code: "https://github.com/Babon-Innovations-b-v/movalytics"
+license-url: "https://github.com/Babon-Innovations-b-v/movalytics/blob/main/LICENSE"
+preferred-citation:
+  type: article
+  title: "Direct Clinical Joint Angle Extraction from Parametric Body Model Rotation Matrices"
+  authors:
+    - family-names: Kardolus
+      given-names: Joey
+    - family-names: Hendriks
+      given-names: Daan
+  year: 2026

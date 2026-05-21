@@ -1,0 +1,36 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.eggs/
+
+build/
+dist/
+.venv/
+venv/
+.python-version
+
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Model weights — fetched via tools/fetch_weights, not committed
+*.ckpt
+*.pth
+*.pt
+!gemx/scale_comps.pth
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Local outputs from running examples
+examples/output/
+*.csv
+!docs/*.csv
+!tools/test_e2e/expected/*.csv
+
+# E2E test artefacts (regenerated on every run)
+tools/test_e2e/walking.mp4
+tools/test_e2e/_run/
