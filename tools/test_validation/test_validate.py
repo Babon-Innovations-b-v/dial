@@ -1,0 +1,66 @@
+"""Unit tests for the validation pooling + low-signal marking.
+
+These cover the pure metric/pooling logic (no data bundle needed): per-trial
+metrics including the GT range, sample-weighted pooling, the low-signal flag
+(GT range < 15 deg), and the daggered r rendering. The full `validate()` path
+is exercised by the bundle-level reproduction in `docs/reproduce_paper.md`.
+
+Run: `pytest tools/test_validation/test_validate.py`
+"""
+import numpy as np
+
+from movalytics.validation.validate import (
+    LOW_SIGNAL_GT_RANGE_DEG, per_trial_metrics, pool_dof, pool_metric, _r_str,
+)
+
+
+def _trial(pred, gt):
+    m = per_trial_metrics(np.asarray(pred, float), np.asarray(gt, float), lag=0.0)
+    assert m is not None
+    m["trial_lag"] = 0.0
+    m["frac_kept"] = 1.0
+    return m
+
+
+def test_per_trial_metrics_basic_and_gt_range():
+    t = np.linspace(0, 4 * np.pi, 100)
+    gt = 30.0 * np.sin(t)              # range ~60 deg
+    pred = gt + 2.0                     # constant +2 deg bias
+    m = per_trial_metrics(pred, gt, lag=0.0)
+    assert abs(m["mae"] - 2.0) < 1e-6           # raw error = the bias
+    assert m["cmae"] < 1e-6                       # per-trial bias removed -> ~0
+    assert abs(m["bias"] - 2.0) < 1e-6
+    assert m["r"] > 0.999                          # perfectly correlated
+    assert abs((m["gt_max"] - m["gt_min"]) - 60.0) < 1.0
+
+
+def test_pool_dof_flags_low_signal_below_threshold():
+    t = np.linspace(0, 4 * np.pi, 100)
+    # small-amplitude GT: range ~8 deg < 15 -> low_signal
+    small = [_trial(4 * np.sin(t) + 1.0, 4 * np.sin(t)) for _ in range(3)]
+    block = pool_dof(small)
+    assert block["gt_range"] < LOW_SIGNAL_GT_RANGE_DEG
+    assert block["low_signal"] is True
+    assert block["n_trials"] == 3
+
+    # large-amplitude GT: range ~60 deg -> not low_signal
+    big = [_trial(30 * np.sin(t) + 1.0, 30 * np.sin(t)) for _ in range(3)]
+    block_big = pool_dof(big)
+    assert block_big["gt_range"] >= LOW_SIGNAL_GT_RANGE_DEG
+    assert block_big["low_signal"] is False
+
+
+def test_pool_metric_rmse_is_sum_of_squares_weighted():
+    # two trials, equal n: pooled RMSE = sqrt(mean(rmse_i^2))
+    trials = [{"rmse": 3.0, "n": 100}, {"rmse": 4.0, "n": 100}]
+    pooled = pool_metric(trials, "rmse")
+    assert abs(pooled - np.sqrt((9 + 16) / 2)) < 1e-9
+    # MAE pools as the sample-weighted mean
+    trials_mae = [{"mae": 2.0, "n": 100}, {"mae": 6.0, "n": 300}]
+    assert abs(pool_metric(trials_mae, "mae") - (2 * 100 + 6 * 300) / 400) < 1e-9
+
+
+def test_r_str_daggers_only_low_signal():
+    assert "†" in _r_str({"r_mean": 0.30, "low_signal": True})
+    assert "†" not in _r_str({"r_mean": 0.99, "low_signal": False})
+    assert _r_str({"r_mean": None}).strip() == "n/a"

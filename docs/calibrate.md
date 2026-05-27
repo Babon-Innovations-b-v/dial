@@ -212,7 +212,7 @@ CPU-only. Wall time on the OpenCap-sized cohort: ~5 minutes.
 
 ```bash
 movalytics loso     my_bundle/ --output my_loso.json
-movalytics validate my_bundle/ my_loso.json --output my_table1.json
+movalytics validate my_bundle/ my_loso.json --output my_validation_tables.json
 ```
 
 The first command runs `calibrate --held-out N` for each subject in
@@ -249,7 +249,7 @@ request with:
 
 - the JSON in `calibrations/`,
 - a row in `calibrations/README.md`'s registered-calibrations table,
-- your `my_loso.json` + `my_table1.json` numbers as evidence,
+- your `my_loso.json` + `my_validation_tables.json` numbers as evidence,
 - a short note in the PR body on the cohort and body-model versions
   used.
 
@@ -340,6 +340,7 @@ Key constraints (enforced by `JointMapping.__post_init__`):
   bend correlate weakly with the reference under monocular pose
   estimation. Expect lower r values there; that's depth ambiguity in
   the input, not a calibration failure.
-- **Validation envelope.** The paper's matched envelope is Cam1 +
-  non-jumping. Your own bundle's camera labels can be anything;
-  `validate` filters by string equality against `--camera`.
+- **Validation envelope.** The paper's matched envelope (Table 1) is Cam1 +
+  non-jumping; Table 2 pools all cameras per activity. Your own bundle's camera
+  labels can be anything; `validate --matched-camera` selects the Table 1 view
+  by string equality (default `Cam1`).

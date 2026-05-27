@@ -124,18 +124,18 @@ def _step_loso(bundle: Path, loso_report: Path) -> None:
 
 
 def _step_validate(bundle: Path, loso_report: Path, output: Path,
-                   camera: str) -> None:
+                   matched_camera: str) -> None:
     from movalytics.validation.bundle import Bundle
-    from movalytics.validation.validate import _print_table, validate
+    from movalytics.validation.validate import _print_tables, validate
     print(f"[reproduce] validate → {output}")
-    rows = validate(
+    result = validate(
         Bundle.open(bundle),
         json.loads(loso_report.read_text()),
-        camera=camera,
+        matched_camera=matched_camera,
     )
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(rows, indent=2))
-    _print_table(rows)
+    output.write_text(json.dumps(result, indent=2))
+    _print_tables(result)
 
 
 def _step_waveforms(bundle: Path, output_dir: Path, camera: str) -> None:
@@ -183,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
     gemx_output = workdir / "gemx_output"
     bundle = workdir / "validation_data"
     loso_report = workdir / "loso_report.json"
-    table1 = workdir / "table1.json"
+    tables = workdir / "validation_tables.json"
     waveforms_dir = workdir / "waveforms"
 
     _step_run_gemx(args.opencap_root, gemx_output, args.weights_dir,
@@ -191,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
                    exclude_drop_jump=args.matched_envelope_only)
     _step_build_bundle(gemx_output, args.gt_csv_dir, bundle, args.fps)
     _step_loso(bundle, loso_report)
-    _step_validate(bundle, loso_report, table1, args.camera)
+    _step_validate(bundle, loso_report, tables, args.camera)
     _step_waveforms(bundle, waveforms_dir, args.camera)
     print()
     print(f"[reproduce] all done. artefacts under {workdir}/")

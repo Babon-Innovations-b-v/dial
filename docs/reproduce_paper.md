@@ -16,10 +16,16 @@ clinical angles, see the main README — no GPU required there.
 
 | Artifact | Output of |
 |---|---|
-| **Table 1** — per-DOF held-out MAE_raw / MAE_centred / r | `movalytics validate` |
-| **Table 2** — per-DOF × per-activity r / RMSE                  | `movalytics validate --include-jumps` |
+| **Table 1** — per-DOF held-out MAE_raw / MAE_centred / r (matched envelope: Cam1, non-jumping) | `movalytics validate` |
+| **Table 2** — per-DOF × per-activity MAE / RMSE / r (all 5 cameras pooled) | `movalytics validate` (same run) |
 | **Appendix A** — calibration table                              | `movalytics calibrate` (whole-cohort fit) |
 | **Appendix B** — per-DOF cycle-aligned waveform figures         | `movalytics waveforms` |
+
+A single `movalytics validate` run emits **both** tables from one pass: Table 1
+is the Cam1 + non-jumping slice, Table 2 the all-camera per-activity breakdown.
+Both use the same pooled-flexion per-trial lag, so the matched cells reconcile
+with the 4.94° headline. Pearson r is flagged unreliable (daggered, greyed in
+the paper) wherever a channel's ground-truth range of motion is below 15°.
 
 ## Resource budget
 
@@ -212,29 +218,39 @@ Output structure:
 `folds.<subject>` is what `movalytics validate` reads next;
 `loso_summary` is informational.
 
-## Step 6 — Reproduce Table 1 (matched-envelope per-DOF accuracy)
+## Step 6 — Reproduce Tables 1 and 2
 
-The matched envelope is a single oblique camera (Cam1) and
-non-jumping activities — the apples-to-apples comparison set against
-OpenCap Monocular.
+One `validate` run emits both tables from a single pass over all cameras:
+
+- **Table 1** — the matched envelope: a single oblique camera (Cam1) and
+  non-jumping activities, the apples-to-apples comparison set against OpenCap
+  Monocular.
+- **Table 2** — all five cameras pooled, broken out per activity.
 
 ```bash
 movalytics validate ./validation_data loso_report.json \
-    --camera Cam1 \
-    --output table1.json
+    --output validation_tables.json
 ```
+
+(`--matched-camera` defaults to `Cam1`; Table 2 always pools all cameras.)
 
 Per-trial pipeline:
 
 1. Apply each fold's calibration to its held-out subject's trials.
 2. 6 Hz low-pass filter on predicted + reference.
 3. Fit one pooled lag per trial across the sync DOFs (bilateral knee,
-   hip, ankle flexion) — paper §2.4.
+   hip, ankle flexion) — paper §2.4. The **same** lag feeds both tables, so
+   Table 2's matched cells reconcile with the Table 1 headline.
 4. Mask predicted frames whose raw value deviates from its smoothed
    version by > 8°.
 5. Compute per-trial MAE / cMAE / RMSE / cRMSE / r under the lag,
-   on the kept frames.
-6. Pool across the cohort with sample-weighted aggregation.
+   on the kept frames (centred metrics remove each trial's own bias).
+6. Pool across the cohort with sample-weighted aggregation; report the
+   ground-truth range of motion per channel.
+
+Pearson r is daggered (greyed in the paper) where a channel's GT range of
+motion is below 15° — small-signal channels where the correlation is
+statistically unreliable; their MAE/RMSE are unaffected.
 
 Console output ends with the 15-DOF OpenCap-matched mean
 (**4.94° MAE / 3.22° cMAE / r 0.658**) and the 25-DOF all-extracted

@@ -1,26 +1,33 @@
-"""LOSO-honest envelope aggregator.
+"""LOSO-honest accuracy aggregator — reproduces the paper's Tables 1 and 2.
 
-Produces the per-DOF held-out accuracy table reported as Table 1 in
-the paper. For each held-out subject, the calibration produced by
-`movalytics loso` on the other eight subjects is applied to that subject's
-trials; per-trial metrics are then pooled across the cohort.
+For each held-out subject, the calibration produced by `movalytics loso` on
+the other eight subjects is applied to that subject's trials; per-trial metrics
+are then pooled. One pass over all cameras feeds both tables:
+
+* **Table 1** (matched envelope): single oblique camera (`Cam1`), non-jumping
+  activities (walking + squats + sit-to-stand), pooled per `(joint, dof)`.
+  This is the OpenCap-Monocular-comparable headline.
+* **Table 2** (per-activity): all five cameras pooled, broken out per
+  `(joint, dof, activity)`.
 
 Pipeline per trial:
 
-1. Look up each clinical DOF's predicted angle using the fold's
-   calibration (axes + sign + weights + offset).
+1. Look up each clinical DOF's predicted angle using the fold's calibration
+   (axes + sign + weights + offset).
 2. Low-pass filter both predicted and reference at 6 Hz.
-3. Fit one pooled lag across all sync DOFs (knee + hip + ankle
-   flexion). The lag captures the operator's video/mocap trigger
-   jitter, which is constant within a trial but varies across trials.
-4. Reject frame-level jitter spikes on the predicted signal (frames
-   where the pre-smoothing signal differs from its own smoothed
-   version by more than `SPIKE_THRESH_DEG`).
-5. Compute per-trial MAE / cMAE / RMSE / cRMSE / r against the
-   reference under the trial lag, on the kept frames.
+3. Fit one pooled lag across the sync DOFs (bilateral knee + hip + ankle
+   flexion). The lag captures the operator's video/mocap trigger jitter,
+   constant within a trial but varying across trials. The SAME pooled lag is
+   used for both tables, so they are derived by one method and reconcile.
+4. Reject frame-level jitter spikes on the predicted signal.
+5. Compute per-trial MAE / cMAE / RMSE / cRMSE / r against the reference under
+   the lag, on the kept frames; centred metrics remove each trial's own bias
+   before averaging.
 
-Pool the per-trial metrics across the cohort using sample-weighted
-aggregation. Output: one row per `(joint, dof)` in JSON.
+Per-DOF (or per-DOF-per-activity) metrics pool the per-trial values with
+sample-weighted aggregation. Pearson r is the mean of per-trial r (never
+pooled). The ground-truth range of motion per group is reported so that r on
+small-signal channels (range < 15 deg) can be flagged unreliable.
 """
 from __future__ import annotations
 
@@ -36,7 +43,7 @@ from scipy.spatial.transform import Rotation
 from movalytics.validation.bundle import Bundle, activity_for
 from movalytics.kinematics.decompose import decompose_custom_axes
 from movalytics.signals.filter import lowpass
-from movalytics.mapping import JointMapping, Mapping, _from_json
+from movalytics.mapping import Mapping, _from_json
 
 
 SPIKE_THRESH_DEG = 8.0
@@ -52,6 +59,15 @@ KEEP_JOINTS = (
     "ankle_R", "ankle_L", "shoulder_R", "shoulder_L",
     "elbow_R", "elbow_L", "trunk", "pelvis",
 )
+
+# Table 1 matched envelope: single oblique camera + non-jumping activities.
+MATCHED_CAMERA = "Cam1"
+JUMP_ACTIVITIES = ("drop_jump",)
+
+# Below this ground-truth range of motion the correlation coefficient is
+# statistically unreliable (small-signal): r is flagged `low_signal` and shown
+# greyed/daggered in the paper. The error metrics (MAE/RMSE) are unaffected.
+LOW_SIGNAL_GT_RANGE_DEG = 15.0
 
 
 def apply_dof_calibration(q_raw: np.ndarray, dof) -> np.ndarray:
@@ -134,7 +150,9 @@ def per_trial_metrics(pred_cal: np.ndarray, gt: np.ndarray, lag: float,
                       keep_mask: np.ndarray | None = None) -> dict | None:
     """Compute per-trial pooled metrics after lag shift + spike mask.
 
-    Returns None if fewer than 50 frames remain after masking.
+    Returns None if fewer than 50 frames remain after masking. `gt_min`/`gt_max`
+    are the reference extrema on the kept frames, so the cohort range of motion
+    pools as `max(gt_max) - min(gt_min)`.
     """
     n = len(pred_cal)
     if lag == 0:
@@ -157,14 +175,16 @@ def per_trial_metrics(pred_cal: np.ndarray, gt: np.ndarray, lag: float,
     bias = float(res.mean())
     cen = res - bias
     return {
-        "mae":   float(np.mean(np.abs(res))),
-        "cmae":  float(np.mean(np.abs(cen))),
-        "rmse":  float(np.sqrt(np.mean(res ** 2))),
-        "crmse": float(np.sqrt(np.mean(cen ** 2))),
-        "bias":  bias,
-        "r":     (float(np.corrcoef(p, gg)[0, 1])
-                  if (p.std() > 0 and gg.std() > 0) else float("nan")),
-        "n":     int(m.sum()),
+        "mae":    float(np.mean(np.abs(res))),
+        "cmae":   float(np.mean(np.abs(cen))),
+        "rmse":   float(np.sqrt(np.mean(res ** 2))),
+        "crmse":  float(np.sqrt(np.mean(cen ** 2))),
+        "bias":   bias,
+        "r":      (float(np.corrcoef(p, gg)[0, 1])
+                   if (p.std() > 0 and gg.std() > 0) else float("nan")),
+        "n":      int(m.sum()),
+        "gt_min": float(gg.min()),
+        "gt_max": float(gg.max()),
     }
 
 
@@ -185,6 +205,29 @@ def pool_metric(trial_vals: list[dict], metric_key: str) -> float | None:
     wsum = sum(v * n for v, n in vals)
     ntot = sum(n for _, n in vals)
     return float(wsum / ntot)
+
+
+def pool_dof(trial_vals: list[dict]) -> dict:
+    """Pool a list of per-trial metric dicts into one (joint, dof[, activity])
+    block: sample-weighted errors, mean per-trial r, cohort GT range, and the
+    low-signal flag (GT range < LOW_SIGNAL_GT_RANGE_DEG)."""
+    gt_range = (max(t["gt_max"] for t in trial_vals)
+                - min(t["gt_min"] for t in trial_vals))
+    finite_r = [t["r"] for t in trial_vals if np.isfinite(t["r"])]
+    return {
+        "n_trials":       len(trial_vals),
+        "MAE":            round(pool_metric(trial_vals, "mae"), 2),
+        "cMAE":           round(pool_metric(trial_vals, "cmae"), 2),
+        "RMSE":           round(pool_metric(trial_vals, "rmse"), 2),
+        "cRMSE":          round(pool_metric(trial_vals, "crmse"), 2),
+        "r_mean":         round(float(np.mean(finite_r)), 3) if finite_r else None,
+        "gt_range":       round(float(gt_range), 1),
+        "low_signal":     bool(gt_range < LOW_SIGNAL_GT_RANGE_DEG),
+        "frac_kept_mean": round(float(np.mean(
+            [t["frac_kept"] for t in trial_vals])), 3),
+        "trial_lag_mean": round(float(np.mean(
+            [t["trial_lag"] for t in trial_vals])), 2),
+    }
 
 
 def _trial_dof_data(bundle: Bundle, sub: int, seq: str, camera: str,
@@ -256,23 +299,23 @@ def _trial_dof_data(bundle: Bundle, sub: int, seq: str, camera: str,
 
 def validate(bundle: Bundle,
              loso_report: dict,
-             camera: str = "Cam1",
-             exclude_activities: tuple[str, ...] = ("drop_jump",),
+             matched_camera: str = MATCHED_CAMERA,
              ) -> dict:
-    """Run the LOSO-honest envelope aggregator on a bundle.
+    """Run the LOSO-honest aggregator and return both paper tables.
 
-    Args:
-        bundle: open `Bundle` with rotations + GT.
-        loso_report: parsed JSON of the LOSO orchestrator output, which
-            contains a per-fold calibration mapping in `folds[<sub>]`.
-        camera: which camera view to score (default `Cam1`).
-        exclude_activities: activity buckets to exclude from the
-            envelope (default excludes `drop_jump` to match the paper's
-            envelope).
+    One pass over every camera collects per-trial metrics keyed by
+    `(joint, dof, camera, activity)` under one pooled-flexion lag per trial.
+    Both tables are sliced from that single collection so they are derived by
+    the same method:
 
-    Returns:
-        Per-`(joint, dof)` pooled-metric dict with `MAE`, `cMAE`, `RMSE`,
-        `cRMSE`, `r_mean`, `n_trials`, `frac_kept_mean`, `trial_lag_mean`.
+    * `table1` — matched envelope (`matched_camera`, non-jumping), per
+      `(joint, dof)`. Reproduces the 4.94 deg / 3.22 deg / r 0.658 headline.
+    * `table2` — all cameras, per `(joint, dof)` then per activity.
+
+    Each block carries MAE / cMAE / RMSE / cRMSE / r_mean / gt_range /
+    low_signal / n_trials. Returns
+    ``{"table1": ..., "table2": ..., "matched_camera": ...,
+       "low_signal_gt_range_deg": ...}``.
     """
     folds = loso_report.get("folds", {})
     if not folds:
@@ -289,22 +332,22 @@ def validate(bundle: Bundle,
         fold_mappings[int(sub_str)] = _from_json(m_dict)
     print(f"[validate] loaded {len(fold_mappings)} fold mappings", flush=True)
 
-    by_trial: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    # (joint, dof, camera, activity) -> list of per-trial metric dicts
+    by_key: dict[tuple[str, str, str, str], list[dict]] = defaultdict(list)
     total_kept = 0
     total_dropped = 0
     n_done = 0
 
-    trials_index = bundle.trials(camera=camera)
+    trials_index = bundle.trials(camera=None)  # ALL cameras (Table 2 pools them)
     for sub in sorted(fold_mappings.keys()):
         mapping = fold_mappings[sub]
         subj_trials = trials_index[trials_index["subject_id"] == sub]
         ho_n = 0
         for _, row in subj_trials.iterrows():
             seq = row["sequence_id"]
+            cam = row["camera"]
             act = activity_for(seq)
-            if act in exclude_activities:
-                continue
-            dof_data = _trial_dof_data(bundle, sub, seq, camera, mapping,
+            dof_data = _trial_dof_data(bundle, sub, seq, cam, mapping,
                                        fps=row["fps"])
             if not dof_data:
                 continue
@@ -327,15 +370,12 @@ def validate(bundle: Bundle,
                                       trial_lag, keep_mask=keep)
                 if m is None:
                     continue
-                m["subject"]   = sub
-                m["sequence"]  = seq
-                m["activity"]  = act
                 m["trial_lag"] = trial_lag
                 m["frac_kept"] = (n_keep / n_total) if n_total > 0 else 0.0
-                by_trial[(joint, dof_name)].append(m)
+                by_key[(joint, dof_name, cam, act)].append(m)
             n_done += 1
             ho_n += 1
-        print(f"[validate]   fold s={sub}: {ho_n} envelope trials", flush=True)
+        print(f"[validate]   fold s={sub}: {ho_n} trials (all cameras)", flush=True)
 
     total_frames = total_kept + total_dropped
     pct_kept = 100.0 * total_kept / total_frames if total_frames else 0.0
@@ -344,24 +384,28 @@ def validate(bundle: Bundle,
           f"({100 - pct_kept:.2f}% dropped, thresh={SPIKE_THRESH_DEG}°)",
           flush=True)
 
-    rows: dict[str, dict] = {}
-    for (joint, dof), trials_list in sorted(by_trial.items()):
-        if not trials_list:
-            continue
-        rows[f"{joint}/{dof}"] = {
-            "n_trials":       len(trials_list),
-            "MAE":            round(pool_metric(trials_list, "mae"), 2),
-            "cMAE":           round(pool_metric(trials_list, "cmae"), 2),
-            "RMSE":           round(pool_metric(trials_list, "rmse"), 2),
-            "cRMSE":          round(pool_metric(trials_list, "crmse"), 2),
-            "r_mean":         round(float(np.mean(
-                [t["r"] for t in trials_list if np.isfinite(t["r"])])), 3),
-            "frac_kept_mean": round(float(np.mean(
-                [t["frac_kept"] for t in trials_list])), 3),
-            "trial_lag_mean": round(float(np.mean(
-                [t["trial_lag"] for t in trials_list])), 2),
-        }
-    return rows
+    # Table 1: matched envelope (one camera, non-jumping), per (joint, dof).
+    t1_groups: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for (joint, dof, cam, act), vals in by_key.items():
+        if cam == matched_camera and act not in JUMP_ACTIVITIES:
+            t1_groups[(joint, dof)].extend(vals)
+    table1 = {f"{j}/{d}": pool_dof(v) for (j, d), v in sorted(t1_groups.items()) if v}
+
+    # Table 2: all cameras, per (joint, dof) then per activity.
+    t2_groups: dict[tuple[str, str, str], list[dict]] = defaultdict(list)
+    for (joint, dof, cam, act), vals in by_key.items():
+        t2_groups[(joint, dof, act)].extend(vals)
+    table2: dict[str, dict] = defaultdict(dict)
+    for (j, d, act), vals in sorted(t2_groups.items()):
+        if vals:
+            table2[f"{j}/{d}"][act] = pool_dof(vals)
+
+    return {
+        "matched_camera": matched_camera,
+        "low_signal_gt_range_deg": LOW_SIGNAL_GT_RANGE_DEG,
+        "table1": table1,
+        "table2": dict(table2),
+    }
 
 
 # --- summary printer ---------------------------------------------------------
@@ -382,50 +426,67 @@ SHOULDERS_6 = (
 )
 ELBOWS_2 = ("elbow_L/flexion", "elbow_R/flexion")
 ANKLE_INV_EV_2 = ("ankle_L/adduction", "ankle_R/adduction")
+ACTIVITIES = ("walking", "drop_jump", "squats", "sit_to_stand")
 
 
-def _print_table(rows: dict) -> None:
+def _r_str(block: dict) -> str:
+    """Pearson r, daggered when the GT range flags it unreliable."""
+    if block.get("r_mean") is None:
+        return "  n/a"
+    return f"{block['r_mean']:+.2f}" + ("†" if block.get("low_signal") else " ")
+
+
+def _print_tables(result: dict) -> None:
+    table1, table2 = result["table1"], result["table2"]
+
     print()
-    print("=" * 88)
-    print("Per-DOF pooled accuracy under the matched envelope (Table 1)")
-    print("=" * 88)
-    print(f"{'DOF':<24} {'n':>4} {'MAE':>7} {'cMAE':>7} "
-          f"{'RMSE':>7} {'cRMSE':>7} {'r':>7} {'kept':>6}")
-    print("-" * 88)
-    for k in OPENCAP_15:
-        if k not in rows:
+    print("=" * 92)
+    print(f"Table 1 — matched envelope ({result['matched_camera']}, non-jumping), per DOF")
+    print("=" * 92)
+    print(f"{'DOF':<24} {'n':>4} {'MAE':>7} {'cMAE':>7} {'RMSE':>7} {'r':>7} {'GTrange':>8}")
+    print("-" * 92)
+    for k in OPENCAP_15 + SHOULDERS_6 + ELBOWS_2 + ANKLE_INV_EV_2:
+        if k not in table1:
             continue
-        d = rows[k]
+        d = table1[k]
         print(f"{k:<24} {d['n_trials']:>4} {d['MAE']:>6.2f}° {d['cMAE']:>6.2f}° "
-              f"{d['RMSE']:>6.2f}° {d['cRMSE']:>6.2f}° {d['r_mean']:>+7.3f} "
-              f"{d['frac_kept_mean']*100:>5.1f}%")
-    print("-" * 88)
-    for k in SHOULDERS_6 + ELBOWS_2 + ANKLE_INV_EV_2:
-        if k not in rows:
-            continue
-        d = rows[k]
-        print(f"{k:<24} {d['n_trials']:>4} {d['MAE']:>6.2f}° {d['cMAE']:>6.2f}° "
-              f"{d['RMSE']:>6.2f}° {d['cRMSE']:>6.2f}° {d['r_mean']:>+7.3f} "
-              f"{d['frac_kept_mean']*100:>5.1f}%")
-    print()
-
-    m15 = [rows[k]['MAE']    for k in OPENCAP_15 if k in rows]
-    c15 = [rows[k]['cMAE']   for k in OPENCAP_15 if k in rows]
-    r15 = [rows[k]['r_mean'] for k in OPENCAP_15 if k in rows]
+              f"{d['RMSE']:>6.2f}° {_r_str(d):>7} {d['gt_range']:>7.1f}°")
+    m15 = [table1[k]['MAE']    for k in OPENCAP_15 if k in table1]
+    c15 = [table1[k]['cMAE']   for k in OPENCAP_15 if k in table1]
+    r15 = [table1[k]['r_mean'] for k in OPENCAP_15
+           if k in table1 and table1[k]['r_mean'] is not None]
+    if m15:
+        print("-" * 92)
+        print(f"matched-15 mean (OpenCap-comparable):  MAE={sum(m15)/len(m15):.2f}°  "
+              f"cMAE={sum(c15)/len(c15):.2f}°  r={sum(r15)/len(r15):+.3f}")
     all_keys = OPENCAP_15 + SHOULDERS_6 + ELBOWS_2 + ANKLE_INV_EV_2
-    m_all = [rows[k]['MAE']    for k in all_keys if k in rows]
-    c_all = [rows[k]['cMAE']   for k in all_keys if k in rows]
-    r_all = [rows[k]['r_mean'] for k in all_keys if k in rows]
-    if len(m15) == len(OPENCAP_15):
-        print(f"15-DOF mean (OpenCap-matched):  MAE={sum(m15)/len(m15):.2f}°  "
-              f"cMAE={sum(c15)/len(c15):.2f}°  r={sum(r15)/len(r15):+.3f}")
-    elif m15:
-        print(f"{len(m15)}/{len(OPENCAP_15)} OpenCap-envelope DOFs present, "
-              f"mean: MAE={sum(m15)/len(m15):.2f}°  "
-              f"cMAE={sum(c15)/len(c15):.2f}°  r={sum(r15)/len(r15):+.3f}")
+    m_all = [table1[k]['MAE']    for k in all_keys if k in table1]
+    c_all = [table1[k]['cMAE']   for k in all_keys if k in table1]
+    r_all = [table1[k]['r_mean'] for k in all_keys
+             if k in table1 and table1[k]['r_mean'] is not None]
     if m_all:
-        print(f"{len(m_all)}-DOF mean (all extracted): MAE={sum(m_all)/len(m_all):.2f}°  "
-              f"cMAE={sum(c_all)/len(c_all):.2f}°  r={sum(r_all)/len(r_all):+.3f}")
+        print(f"{len(m_all)}-DOF mean (all extracted):           "
+              f"MAE={sum(m_all)/len(m_all):.2f}°  cMAE={sum(c_all)/len(c_all):.2f}°  "
+              f"r={sum(r_all)/len(r_all):+.3f}")
+
+    print()
+    print("=" * 92)
+    print("Table 2 — all cameras pooled, per DOF × activity   (r† = GT range < "
+          f"{result['low_signal_gt_range_deg']:.0f}°, unreliable)")
+    print("=" * 92)
+    print(f"{'DOF':<22} " + " ".join(f"{a[:9]:>18}" for a in ACTIVITIES))
+    print("-" * 92)
+    for k in OPENCAP_15 + SHOULDERS_6 + ELBOWS_2 + ANKLE_INV_EV_2:
+        if k not in table2:
+            continue
+        cells = []
+        for act in ACTIVITIES:
+            b = table2[k].get(act)
+            cells.append("—".rjust(18) if b is None
+                         else f"{_r_str(b)}/{b['RMSE']:.1f}/{b['MAE']:.1f}".rjust(18))
+        print(f"{k:<22} " + " ".join(cells))
+    print("-" * 92)
+    print("cells: r / RMSE° / MAE°")
 
 
 # --- CLI ---------------------------------------------------------------------
@@ -436,26 +497,21 @@ def main(argv: list[str] | None = None) -> int:
                         help="path to the local validation bundle.")
     parser.add_argument("loso_report", type=Path,
                         help="path to the LOSO orchestrator output JSON.")
-    parser.add_argument("--camera", default="Cam1",
-                        help="camera view to score (default: Cam1).")
-    parser.add_argument("--include-jumps", action="store_true",
-                        help="include drop-jump activities in the envelope "
-                             "(default: exclude, matching the paper's matched "
-                             "envelope).")
+    parser.add_argument("--matched-camera", default=MATCHED_CAMERA,
+                        help=f"oblique camera for Table 1 (default: {MATCHED_CAMERA}). "
+                             "Table 2 always pools all cameras.")
     parser.add_argument("--output", type=Path,
-                        default=Path("validation_envelope.json"),
-                        help="output JSON path.")
+                        default=Path("validation_tables.json"),
+                        help="output JSON path (Table 1 + Table 2).")
     args = parser.parse_args(argv)
 
     bundle = Bundle.open(args.bundle)
     loso_report = json.loads(args.loso_report.read_text())
-    exclude = () if args.include_jumps else ("drop_jump",)
-    rows = validate(bundle, loso_report, camera=args.camera,
-                    exclude_activities=exclude)
+    result = validate(bundle, loso_report, matched_camera=args.matched_camera)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(rows, indent=2))
+    args.output.write_text(json.dumps(result, indent=2))
     print(f"[validate] wrote {args.output}", flush=True)
-    _print_table(rows)
+    _print_tables(result)
     return 0
 
 

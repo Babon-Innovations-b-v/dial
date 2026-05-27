@@ -7,7 +7,7 @@ Usage:
                                 --gt-csv-dir PATH --bundle-out PATH
     movalytics calibrate       <bundle>        [--cohort COHORT] [--held-out N]
     movalytics loso            <bundle>        [--cohort COHORT] [--subjects ...]
-    movalytics validate        <bundle> <loso> [--camera Cam1]
+    movalytics validate        <bundle> <loso> [--matched-camera Cam1]
     movalytics waveforms       <bundle>        [--camera Cam1] [--calibration NAME | --mapping PATH]
 
 `--calibration NAME` picks from the registry (`movalytics list-calibrations` lists

@@ -158,7 +158,7 @@ python tools/run_gemx/run_gemx.py --opencap-root ./opencap_LabValidation \
 movalytics build-bundle --gemx-output ./gemx_output \
     --gt-csv-dir ./opencap_gt_csvs --bundle-out ./validation_data
 movalytics loso      ./validation_data --output loso_report.json
-movalytics validate  ./validation_data loso_report.json --output table1.json
+movalytics validate  ./validation_data loso_report.json --output validation_tables.json
 movalytics waveforms ./validation_data --output-dir waveforms/
 
 # Or in one shot, with skip-if-exists per step:
@@ -190,7 +190,7 @@ movalytics list-calibrations
 movalytics extract   <input.npz>      [--calibration NAME | --mapping PATH]
 movalytics calibrate <bundle>          [--cohort COHORT] [--held-out N]
 movalytics loso      <bundle>          [--cohort COHORT] [--subjects ...]
-movalytics validate  <bundle> <loso>   [--camera Cam1]
+movalytics validate  <bundle> <loso>   [--matched-camera Cam1]
 movalytics waveforms <bundle>          [--camera Cam1]   [--calibration NAME | --mapping PATH]
 ```
 
