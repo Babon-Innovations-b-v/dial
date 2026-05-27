@@ -50,6 +50,20 @@ def test_pool_dof_flags_low_signal_below_threshold():
     assert block_big["low_signal"] is False
 
 
+def test_gt_range_is_within_trial_not_pooled_max_min():
+    # Two trials, each ~8 deg of motion, but with large opposite baseline
+    # offsets. Within-trial range stays ~8 (low_signal); a pooled max-min would
+    # read ~30+ (cross-subject offset) and wrongly clear the flag.
+    t = np.linspace(0, 4 * np.pi, 100)
+    trials = [
+        _trial(4 * np.sin(t) + 20.0, 4 * np.sin(t) + 20.0),   # baseline +20
+        _trial(4 * np.sin(t) - 20.0, 4 * np.sin(t) - 20.0),   # baseline -20
+    ]
+    block = pool_dof(trials)
+    assert block["gt_range"] < 10.0          # within-trial ~8, not the 48 span
+    assert block["low_signal"] is True
+
+
 def test_pool_metric_rmse_is_sum_of_squares_weighted():
     # two trials, equal n: pooled RMSE = sqrt(mean(rmse_i^2))
     trials = [{"rmse": 3.0, "n": 100}, {"rmse": 4.0, "n": 100}]

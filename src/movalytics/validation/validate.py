@@ -151,8 +151,8 @@ def per_trial_metrics(pred_cal: np.ndarray, gt: np.ndarray, lag: float,
     """Compute per-trial pooled metrics after lag shift + spike mask.
 
     Returns None if fewer than 50 frames remain after masking. `gt_min`/`gt_max`
-    are the reference extrema on the kept frames, so the cohort range of motion
-    pools as `max(gt_max) - min(gt_min)`.
+    are the reference extrema on the kept frames; `pool_dof` averages their
+    per-trial difference into the within-trial range of motion.
     """
     n = len(pred_cal)
     if lag == 0:
@@ -209,10 +209,16 @@ def pool_metric(trial_vals: list[dict], metric_key: str) -> float | None:
 
 def pool_dof(trial_vals: list[dict]) -> dict:
     """Pool a list of per-trial metric dicts into one (joint, dof[, activity])
-    block: sample-weighted errors, mean per-trial r, cohort GT range, and the
-    low-signal flag (GT range < LOW_SIGNAL_GT_RANGE_DEG)."""
-    gt_range = (max(t["gt_max"] for t in trial_vals)
-                - min(t["gt_min"] for t in trial_vals))
+    block: sample-weighted errors, mean per-trial r, GT range, and the
+    low-signal flag (GT range < LOW_SIGNAL_GT_RANGE_DEG).
+
+    GT range is the MEAN per-trial range of motion — `mean(gt_max - gt_min)`
+    over the trials — not the pooled max-min across trials. Pooling max-min
+    would conflate the within-trial signal amplitude (what makes the per-trial
+    r reliable or not) with cross-subject baseline offsets, inflating it
+    several-fold and failing to flag genuinely small-signal channels.
+    """
+    gt_range = float(np.mean([t["gt_max"] - t["gt_min"] for t in trial_vals]))
     finite_r = [t["r"] for t in trial_vals if np.isfinite(t["r"])]
     return {
         "n_trials":       len(trial_vals),
