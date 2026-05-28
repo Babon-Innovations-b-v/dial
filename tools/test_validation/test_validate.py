@@ -10,8 +10,19 @@ Run: `pytest tools/test_validation/test_validate.py`
 import numpy as np
 
 from movalytics.validation.validate import (
-    LOW_SIGNAL_GT_RANGE_DEG, per_trial_metrics, pool_dof, pool_metric, _r_str,
+    LOW_SIGNAL_GT_RANGE_DEG, bootstrap_ci, per_trial_metrics, pool_dof,
+    pool_metric, _r_str,
 )
+
+
+def test_bootstrap_ci_reproduces_paper_value():
+    # The 9 held-out-subject matched-15 MAEs (paper §3.5). Subject-level
+    # bootstrap is deterministic for a fixed seed; pins the published CI.
+    per_subject = [5.68, 5.01, 4.82, 5.20, 4.63, 4.83, 4.22, 4.99, 5.33]
+    lo, hi = bootstrap_ci(per_subject, n_boot=20000, seed=0)
+    assert (lo, hi) == (4.71, 5.22)          # the value in §3.5
+    assert lo <= 4.8 <= hi                    # contains OpenCap's 4.8°
+    assert bootstrap_ci([1.0]) is None        # guard: <2 values
 
 
 def _trial(pred, gt):

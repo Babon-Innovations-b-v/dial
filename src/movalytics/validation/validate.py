@@ -236,6 +236,30 @@ def pool_dof(trial_vals: list[dict]) -> dict:
     }
 
 
+def bootstrap_ci(values: list[float], n_boot: int = 20000, seed: int = 0,
+                 alpha: float = 0.05) -> tuple[float, float] | None:
+    """Percentile bootstrap CI for the mean of per-subject values.
+
+    Resample the SUBJECTS (the independent unit) with replacement, so the
+    interval reflects between-subject sampling variability — not the frame
+    count, which would give an artificially tight interval (pseudo-replication).
+    Deterministic for a given seed. Returns (low, high) to 2 dp, or None if
+    fewer than two values. Used for the §3.5 "same accuracy as OpenCap" CI.
+    """
+    if len(values) < 2:
+        return None
+    # Sort so the result is independent of input order (the upper bound here
+    # sits on a 2-dp rounding boundary, ~5.225°, so order/seed would otherwise
+    # flip it 5.22/5.23). Fixed seed -> one reproducible interval; the MC noise
+    # is in the last digit only and never moves the 4.8° containment.
+    rng = np.random.default_rng(seed)
+    vals = np.sort(np.asarray(values, dtype=float))
+    means = np.array([rng.choice(vals, vals.size, replace=True).mean()
+                      for _ in range(n_boot)])
+    lo, hi = np.percentile(means, [100 * alpha / 2, 100 * (1 - alpha / 2)])
+    return round(float(lo), 2), round(float(hi), 2)
+
+
 def _trial_dof_data(bundle: Bundle, sub: int, seq: str, camera: str,
                     mapping: Mapping,
                     fps: float = 100.0) -> dict[tuple[str, str], dict]:
@@ -378,6 +402,7 @@ def validate(bundle: Bundle,
                     continue
                 m["trial_lag"] = trial_lag
                 m["frac_kept"] = (n_keep / n_total) if n_total > 0 else 0.0
+                m["subject"] = sub
                 by_key[(joint, dof_name, cam, act)].append(m)
             n_done += 1
             ho_n += 1
@@ -406,9 +431,28 @@ def validate(bundle: Bundle,
         if vals:
             table2[f"{j}/{d}"][act] = pool_dof(vals)
 
+    # Per-held-out-subject matched-15 MAE + bootstrap CI (§3.5 same-accuracy
+    # argument). The subject is the independent unit, so the matched envelope is
+    # grouped (subject, joint, dof), pooled per DOF, then averaged over the 15.
+    matched_15 = [tuple(k.split("/")) for k in OPENCAP_15]
+    by_sub_dof: dict[tuple, list[dict]] = defaultdict(list)
+    for (joint, dof, cam, act), vals in by_key.items():
+        if cam == matched_camera and act not in JUMP_ACTIVITIES:
+            for m in vals:
+                by_sub_dof[(m["subject"], joint, dof)].append(m)
+    per_subject_mae: dict[int, float] = {}
+    for sub in sorted({s for (s, _, _) in by_sub_dof}):
+        maes = [pool_dof(by_sub_dof[(sub, j, d)])["MAE"]
+                for (j, d) in matched_15 if by_sub_dof.get((sub, j, d))]
+        if maes:
+            per_subject_mae[sub] = round(float(np.mean(maes)), 2)
+    ci = bootstrap_ci(list(per_subject_mae.values()))
+
     return {
         "matched_camera": matched_camera,
         "low_signal_gt_range_deg": LOW_SIGNAL_GT_RANGE_DEG,
+        "per_subject_matched_mae": per_subject_mae,
+        "matched_mae_bootstrap_ci95": ci,
         "table1": table1,
         "table2": dict(table2),
     }
@@ -474,6 +518,13 @@ def _print_tables(result: dict) -> None:
         print(f"{len(m_all)}-DOF mean (all extracted):           "
               f"MAE={sum(m_all)/len(m_all):.2f}°  cMAE={sum(c_all)/len(c_all):.2f}°  "
               f"r={sum(r_all)/len(r_all):+.3f}")
+    ps = result.get("per_subject_matched_mae") or {}
+    ci = result.get("matched_mae_bootstrap_ci95")
+    if ps:
+        vals = sorted(ps.values())
+        print(f"per-subject matched-15 MAE: {vals[0]:.2f}–{vals[-1]:.2f}° "
+              f"(n={len(vals)} subjects)" + (
+                  f"; subject-bootstrap 95% CI [{ci[0]:.2f}, {ci[1]:.2f}]°" if ci else ""))
 
     print()
     print("=" * 92)
