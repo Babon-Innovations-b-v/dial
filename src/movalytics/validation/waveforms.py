@@ -225,11 +225,12 @@ def _extract_trial_signals(bundle: Bundle, sub: int, seq: str, camera: str,
 
 # ---------- main driver -----------------------------------------------------
 
-def generate_figures(bundle: Bundle, mapping: Mapping,
+def generate_figures(bundle: Bundle, mapping: Mapping | None,
                      camera: str,
                      output_dir: Path,
                      activities: tuple[str, ...] = (
                          "walking", "squats", "sit_to_stand", "drop_jump"),
+                     fold_mappings: dict[int, Mapping] | None = None,
                      ) -> None:
     """Generate one PNG per activity into `output_dir`.
 
@@ -248,7 +249,12 @@ def generate_figures(bundle: Bundle, mapping: Mapping,
         act = activity_for(seq)
         if act not in activities:
             continue
-        trial_data = _extract_trial_signals(bundle, sub_id, seq, camera, mapping)
+        # Per-fold (held-out) calibration when a loso report was supplied;
+        # otherwise the single full-cohort mapping.
+        m = fold_mappings.get(sub_id) if fold_mappings is not None else mapping
+        if m is None:
+            continue
+        trial_data = _extract_trial_signals(bundle, sub_id, seq, camera, m)
         if not trial_data:
             continue
 
@@ -372,6 +378,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mapping", type=Path, default=None,
                         help="explicit path to a calibration JSON. "
                              "Mutually exclusive with --calibration.")
+    parser.add_argument("--loso-report", type=Path, default=None,
+                        help="apply the per-fold LOSO calibration (held-out per "
+                             "subject) from a stored loso report, reusing the fit "
+                             "instead of a single full-cohort mapping. Matches the "
+                             "validate methodology. Mutually exclusive with "
+                             "--mapping / --calibration.")
     parser.add_argument("--camera", default="Cam1",
                         help="camera view to plot (default: Cam1).")
     parser.add_argument("--output-dir", type=Path,
@@ -381,14 +393,37 @@ def main(argv: list[str] | None = None) -> int:
                         help="comma-separated activity buckets to plot.")
     args = parser.parse_args(argv)
 
-    if args.calibration and args.mapping:
-        raise SystemExit("--calibration and --mapping are mutually exclusive")
+    if sum(bool(x) for x in (args.calibration, args.mapping, args.loso_report)) > 1:
+        raise SystemExit("--calibration, --mapping and --loso-report are mutually exclusive")
     bundle = Bundle.open(args.bundle)
+    activities = tuple(a.strip() for a in args.activities.split(",") if a.strip())
+
+    if args.loso_report:
+        import json as _json
+        from movalytics.mapping import _from_json
+        report = _json.loads(args.loso_report.read_text())
+        folds = report.get("folds", {})
+        if not folds:
+            raise SystemExit("loso report has no 'folds' entry")
+        fold_mappings = {
+            int(sub_str): _from_json({
+                "method":     payload.get("method", "movalytics-v1"),
+                "fit_source": payload.get("fit_source", ""),
+                "fit_date":   payload.get("fit_date", ""),
+                "joints":     payload["joints"],
+            })
+            for sub_str, payload in folds.items()
+        }
+        print(f"[waveforms] per-fold (held-out) calibration: "
+              f"{len(fold_mappings)} folds", flush=True)
+        generate_figures(bundle, None, args.camera, args.output_dir, activities,
+                         fold_mappings=fold_mappings)
+        return 0
+
     from movalytics.calibrations import load_calibration
     mapping = (load_mapping(args.mapping) if args.mapping
                else load_calibration(args.calibration) if args.calibration
                else load_calibration())
-    activities = tuple(a.strip() for a in args.activities.split(",") if a.strip())
     generate_figures(bundle, mapping, args.camera, args.output_dir, activities)
     return 0
 
