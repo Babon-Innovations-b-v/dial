@@ -1,8 +1,13 @@
 """Step 2 (paper §2.2): decompose along calibrated axes.
 
-Single public function: `decompose_custom_axes(R_target, e1, e2, e3)`.
-Solves `R_target = R(e3, c₂) · R(e2, c₁) · R(e1, c₀)` for the three
-magnitudes (c₀, c₁, c₂) in radians.
+Two public functions, selected per joint by the mapping's `decomposition`
+field. `decompose_custom_axes(R_target, e1, e2, e3)` solves
+`R_target = R(e3, c₂) · R(e2, c₁) · R(e1, c₀)` for the three magnitudes
+(the Cardan form). `decompose_swing_twist(R_target, e1, e2, e3)` splits the
+rotation into a twist about the bone long axis `e1` and a swing projected
+onto `e2`/`e3`; the swing channel stays linear through large range of
+motion, so it is used for every joint in the shipped calibration. Both
+return (N, 3) magnitudes in radians in the same (e1, e2, e3) order.
 
 Why three calibrated axes instead of a fixed body-frame Euler order:
 body-frame Euler constrains each axis to body X, Y, or Z. The
@@ -103,3 +108,53 @@ def decompose_custom_axes(R_target: np.ndarray,
     alpha = twist_about_axis(R1, e1)
 
     return np.column_stack([alpha, beta, gamma])
+
+
+def decompose_swing_twist(R_target: np.ndarray,
+                          e1: np.ndarray,
+                          e2: np.ndarray,
+                          e3: np.ndarray) -> np.ndarray:
+    """Swing-twist decomposition about the twist axis `e1`.
+
+    Splits each rotation into a swing (the direction change of the bone long
+    axis `e1`, a 2-DOF rotation perpendicular to `e1`) and a twist (rotation
+    about `e1`). The swing rotation vector lies in the plane perpendicular to
+    `e1`; its projections onto `e2` and `e3` are the two swing angles. Unlike
+    the three-axis Cardan decode, a ball joint's swing is config-independent
+    (no cross-DOF over-swing), so the abduction/elevation channel stays linear
+    through large range of motion. Rotation-only (no positions / markers).
+
+    Returns (N, 3) angles in radians, ordered (θ1, θ2, θ3) =
+    (twist about e1, swing·e2, swing·e3), matching the (e1, e2, e3) axis
+    correspondence of `decompose_custom_axes` so the per-DOF mapping
+    (component_index / sign / offset / weights) is unchanged.
+    """
+    n = R_target.shape[0]
+    a = e1 / np.linalg.norm(e1)
+    d = (R_target @ a[:, None])[..., 0]               # rotated twist axis (N,3)
+    cth = np.clip(d @ a, -1.0, 1.0)
+    swing_ang = np.arccos(cth)                         # (N,) in [0, π]
+    cross = np.cross(np.broadcast_to(a, d.shape), d)   # (N,3) ⊥ a, |.|=sin
+    s = np.linalg.norm(cross, axis=1)
+    swing_axis = np.zeros_like(d)
+    nz = s > 1e-9
+    swing_axis[nz] = cross[nz] / s[nz, None]
+    swing_vec = swing_ang[:, None] * swing_axis        # swing rotation vector (N,3)
+
+    # Twist = residual rotation about `a` once the swing is removed.
+    # R_swing rotates a -> d (Rodrigues, per-frame axis); R_twist =
+    # R_swing^T · R_target is a pure rotation about a, read by twist_about_axis.
+    sin_a = s                                          # sin(swing_ang) = |cross|
+    one_m_cos = 1.0 - cth
+    K = np.zeros((n, 3, 3))
+    K[:, 0, 1] = -swing_axis[:, 2]; K[:, 0, 2] = swing_axis[:, 1]
+    K[:, 1, 0] = swing_axis[:, 2];  K[:, 1, 2] = -swing_axis[:, 0]
+    K[:, 2, 0] = -swing_axis[:, 1]; K[:, 2, 1] = swing_axis[:, 0]
+    R_swing = (np.eye(3)[None] + sin_a[:, None, None] * K
+               + one_m_cos[:, None, None] * (K @ K))
+    R_twist = R_swing.transpose(0, 2, 1) @ R_target
+    twist = twist_about_axis(R_twist, a)               # (N,) rad
+
+    b2 = e2 / np.linalg.norm(e2)
+    b3 = e3 / np.linalg.norm(e3)
+    return np.column_stack([twist, swing_vec @ b2, swing_vec @ b3])

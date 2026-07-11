@@ -24,7 +24,7 @@ clinical angles, see the main README — no GPU required there.
 A single `movalytics validate` run emits **both** tables from one pass: Table 1
 is the Cam1 + non-jumping slice, Table 2 the all-camera per-activity breakdown.
 Both use the same pooled-flexion per-trial lag, so the matched cells reconcile
-with the 4.94° headline. Pearson r is flagged unreliable (daggered, greyed in
+with the 4.50° headline. Pearson r is flagged unreliable (daggered, greyed in
 the paper) wherever a channel's ground-truth range of motion is below 15°.
 
 ## Resource budget
@@ -139,7 +139,7 @@ A100). No multi-GPU support; parallelism is per-process.
 
 If you only care about Table 1 (the matched envelope is Cam1 + non-
 jumping), pass `--cameras Cam1` and `--exclude-activities drop_jump`
-to cut runtime by ~6× — that's enough for the headline 4.94° result.
+to cut runtime by ~6× — that's enough for the headline 4.50° result.
 
 ## Step 4 — Build the validation bundle
 
@@ -253,8 +253,8 @@ motion is below 15° — small-signal channels where the correlation is
 statistically unreliable; their MAE/RMSE are unaffected.
 
 Console output ends with the 15-DOF OpenCap-matched mean
-(**4.94° MAE / 3.22° cMAE / r 0.658**) and the 25-DOF all-extracted
-mean (**5.73° / 3.36° / 0.63**). These are the headline numbers in
+(**4.50° MAE / 3.11° cMAE / r 0.695**) and the 25-DOF all-extracted
+mean (**5.47° / 3.35° / 0.63**). These are the headline numbers in
 §3.5 of the paper.
 
 ## Step 7 — Reproduce Appendix B (per-DOF waveform figures)

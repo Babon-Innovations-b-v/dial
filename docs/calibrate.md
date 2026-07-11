@@ -218,7 +218,7 @@ movalytics validate my_bundle/ my_loso.json --output my_validation_tables.json
 The first command runs `calibrate --held-out N` for each subject in
 parallel; the second pools held-out per-DOF metrics under the matched
 envelope (Cam1, non-jumping). This is the apples-to-apples comparison
-against the paper's 4.94° / 3.22° / r 0.658 headline numbers.
+against the paper's 4.50° / 3.11° / r 0.695 headline numbers.
 
 Use the LOSO output for any claim you publish; the whole-cohort fit
 from Step 4 is what ships in `calibrations/`.

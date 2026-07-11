@@ -29,7 +29,10 @@ from scipy.signal import butter, filtfilt, find_peaks
 from scipy.spatial.transform import Rotation
 
 from movalytics.validation.bundle import Bundle, activity_for
-from movalytics.kinematics.decompose import decompose_custom_axes
+from movalytics.kinematics.decompose import (
+    decompose_custom_axes,
+    decompose_swing_twist,
+)
 from movalytics.mapping import Mapping, load_mapping
 from movalytics.validation.validate import apply_dof_calibration, best_lag_pooled, SYNC_DOFS
 
@@ -196,7 +199,11 @@ def _extract_trial_signals(bundle: Bundle, sub: int, seq: str, camera: str,
         R_clean = mats[finite]
         if jm.axes is not None:
             e1, e2, e3 = (np.asarray(a, dtype=float) for a in jm.axes)
-            q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+            # Decode with the SAME decomposition the table was fit with.
+            if jm.decomposition == "swing_twist":
+                q_rad = decompose_swing_twist(R_clean, e1, e2, e3)
+            else:
+                q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
         else:
             q_rad = Rotation.from_matrix(R_clean).as_euler(jm.order)
         q_deg = np.full((len(mats), 3), np.nan)

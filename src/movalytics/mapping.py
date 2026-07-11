@@ -130,9 +130,20 @@ class JointMapping:
     dofs: list[DOFEntry]
     lock_threshold: float = 0.05
     axes: list[list[float]] | None = None
+    # "cardan" (`decompose_custom_axes`: three-axis Cardan on e1/e2/e3) or
+    # "swing_twist" (`decompose_swing_twist`: e1 = twist axis, swing projected
+    # onto e2/e3). Swing-twist is config-independent for ball joints (no
+    # cross-DOF over-swing) and is used for every joint in the shipped
+    # calibration. Defaults to cardan for back-compat with older tables.
+    decomposition: str = "cardan"
 
     def __post_init__(self) -> None:
         self.order = self.order.lower()
+        if self.decomposition not in ("cardan", "swing_twist"):
+            raise ValueError(
+                f"JointMapping decomposition must be 'cardan' or 'swing_twist', "
+                f"got {self.decomposition!r}"
+            )
         if self.order not in _VALID_ORDERS:
             raise ValueError(
                 f"JointMapping order must be one of {sorted(_VALID_ORDERS)}, "
@@ -233,7 +244,8 @@ def validate_mapping(mapping: Mapping) -> None:
     for joint_name, jm in mapping.joints.items():
         # Re-trigger JointMapping invariants.
         JointMapping(order=jm.order, dofs=list(jm.dofs),
-                     lock_threshold=jm.lock_threshold, axes=jm.axes)
+                     lock_threshold=jm.lock_threshold, axes=jm.axes,
+                     decomposition=jm.decomposition)
         for dof in jm.dofs:
             DOFEntry(**asdict(dof))
 
@@ -267,6 +279,7 @@ def _from_json(data: dict) -> Mapping:
             dofs=dofs,
             lock_threshold=float(entry.get("lock_threshold", 0.05)),
             axes=axes,
+            decomposition=entry.get("decomposition", "cardan"),
         )
     return Mapping(
         method=data.get("method", "movalytics-v1"),
@@ -285,6 +298,7 @@ def _to_json(mapping: Mapping) -> dict:
         "joints": {
             joint_name: {
                 "order": jm.order,
+                "decomposition": jm.decomposition,
                 "lock_threshold": jm.lock_threshold,
                 **({"axes": jm.axes} if jm.axes is not None else {}),
                 "dofs": [

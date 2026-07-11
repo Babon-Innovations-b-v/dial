@@ -29,8 +29,8 @@ from movalytics.calibrate.lag import apply_lag, trial_lag_knee
 from movalytics.calibrate.phase1 import _pick_table, _score_trial
 from movalytics.calibrate.phase2 import _phase2_refine
 from movalytics.calibrate.phase3 import _phase3_linear_fit
-from movalytics.kinematics.decompose import decompose_custom_axes
-from movalytics.offsets import documented_offset
+# swing-twist replaces Cardan as the one decomposition for every joint.
+from movalytics.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
 from movalytics.signals.filter import lowpass
 
 
@@ -45,7 +45,9 @@ from movalytics.calibrate.phase1 import _CALIBRATION_JOINTS  # noqa: E402
 
 
 def calibrate(bundle: Bundle, cohort: str | None = None,
-              held_out_subject: int | None = None) -> dict:
+              held_out_subject: int | None = None,
+              precomputed_axes: dict | None = None,
+              precomputed_picks: dict | None = None) -> dict:
     """Run the three-phase calibration on a validation bundle.
 
     PRED and GT are both anchored to absolute mocap time via
@@ -57,8 +59,8 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
     signs). Phase 2: continuous-axis Cardan refinement via L-BFGS-B on
     tangent-plane perturbations of the Phase 1 axes (6 free params per
     joint, capped at ~23° tilt). Phase 3: per-DOF linear projection
-    weights and offset, fit by ordinary least squares over the refined
-    decomposition components.
+    weights fit WITH a free intercept; the offset δ is that intercept,
+    the rest-pose zero-point, uniform for every joint.
 
     If `held_out_subject` is set, that subject's trials are excluded
     from both Phase 1 and Phase 2 fitting; after the fit, the held-out
@@ -130,12 +132,21 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
     print(f"[calibrate] Phase 1: picked {len(picks_per_base)} joints, "
           f"total_r={total_r:.3f}")
 
-    print("[calibrate] Phase 2: continuous-axis refinement ...")
-    axes_per_side, refined_picks, _diag, total_r_phase2 = _phase2_refine(
-        picks_per_base, joint_cache)
-    delta = total_r_phase2 - total_r
-    print(f"[calibrate] Phase 2: total_r={total_r_phase2:.3f} "
-          f"(Δ={delta:+.3f} vs Phase 1)")
+    if precomputed_axes is not None:
+        # Fast Phase-3-only re-run ( follow-up): reuse saved Phase-2
+        # axes + picks and skip the heavy L-BFGS axis refinement. Phase 1 still
+        # ran above (cheap) to build joint_cache + lags; its picks are replaced.
+        print("[calibrate] Phase 2 SKIPPED: using precomputed axes + picks")
+        axes_per_side = precomputed_axes
+        refined_picks = precomputed_picks
+        total_r_phase2 = total_r
+    else:
+        print("[calibrate] Phase 2: continuous-axis refinement ...")
+        axes_per_side, refined_picks, _diag, total_r_phase2 = _phase2_refine(
+            picks_per_base, joint_cache)
+        delta = total_r_phase2 - total_r
+        print(f"[calibrate] Phase 2: total_r={total_r_phase2:.3f} "
+              f"(Δ={delta:+.3f} vs Phase 1)")
 
     scale_by_base_dof, offset_by_base_dof, weights_by_base_dof = _phase3_linear_fit(
         refined_picks, axes_per_side, joint_cache)
@@ -200,13 +211,14 @@ def _evaluate_held_out(
         if not any(cache_by_side_held.values()):
             continue
         # Build per-DOF offset + scale lookups for this joint.
-        # Use refit offset when available (v6-scale-aware), else documented.
+        # δ is the free-fit intercept from Phase 3;
+        # a missing key means no fit for that DOF → no zero-point shift (0.0).
         offsets_by_dof = {}
         for (_side, dof_name) in picks_dict:
             if offset_by_base_dof and (base, dof_name) in offset_by_base_dof:
                 offsets_by_dof[dof_name] = offset_by_base_dof[(base, dof_name)]
             else:
-                offsets_by_dof[dof_name] = documented_offset(base, dof_name)
+                offsets_by_dof[dof_name] = 0.0
         scales_by_dof = {}
         if scale_by_base_dof:
             for (_side, dof_name) in picks_dict:
@@ -381,10 +393,10 @@ def _picks_to_payload(
     `_off_axis_<idx>`. Pelvis transverse rotation keeps
     `source: "com_yaw"` (sourced from COM-yaw at extraction time).
 
-    Zero-point offsets come from `documented_offsets.DOCUMENTED_OFFSETS_DEG`
-    — fixed constants per (joint base, DOF), derived from the body-model
-    bind pose and ISB anchor poses. Bilateral offset symmetry is enforced
-    by construction (the table is per joint base, not per side).
+    Zero-point offsets are the free-fit intercept δ from Phase 3:
+    the constant that best aligns PRED to the reference angles under the
+    fitted axes + weights. δ is keyed per (joint base, DOF) and bilaterally
+    shared (one δ applied to both sides), so symmetry holds by construction.
     """
     joints_block: dict[str, dict] = {}
     for base, (order, perm, picks_dict) in picks_per_base.items():
@@ -397,8 +409,7 @@ def _picks_to_payload(
                 # Pelvis special: rotation slot routes to COM-yaw.
                 pelvis_rot = (base == "pelvis" and dof_name == "rotation")
                 if fields is not None and not pelvis_rot:
-                    offset = ((offset_by_base_dof or {}).get((base, dof_name))
-                              or documented_offset(base, dof_name))
+                    offset = (offset_by_base_dof or {}).get((base, dof_name), 0.0)
                     scale = (scale_by_base_dof or {}).get((base, dof_name), 1.0)
                     weights = (weights_by_base_dof or {}).get((base, dof_name))
                     dof_entry = {
@@ -422,8 +433,7 @@ def _picks_to_payload(
                         "name": "rotation",
                         "component_index": idx,
                         "sign": (fields["sign"] if fields else 1),
-                        "offset": refit_off if refit_off is not None
-                                  else documented_offset(base, "rotation"),
+                        "offset": refit_off if refit_off is not None else 0.0,
                         "informational": True,
                         "source": "com_yaw",
                     }
@@ -445,6 +455,7 @@ def _picks_to_payload(
                     })
             entry: dict = {
                 "order": order,
+                "decomposition": "swing_twist",  # one decode for every joint
                 "lock_threshold": 0.05,
             }
             if axes_per_side is not None and side in axes_per_side:

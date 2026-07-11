@@ -26,8 +26,31 @@ from movalytics.validation.bundle import joint_base
 from movalytics.calibrate.lag import apply_lag, trial_lag_knee
 
 
-_CARDAN_ORDERS = ("zxy", "zyx", "xyz", "xzy", "yxz", "yzx")
+# Tait-Bryan (3 distinct axes) + proper-Euler (repeated outer axis). The
+# proper-Euler set lets a ball joint (shoulder) pick a gimbal-free order so 90°
+# abduction is mid-range, not at the Tait-Bryan middle-axis lock.
+# scipy `as_euler` and `decompose_custom_axes` both handle these orders.
+_CARDAN_ORDERS = ("zxy", "zyx", "xyz", "xzy", "yxz", "yzx",
+                  "xyx", "xzx", "yxy", "yzy", "zxz", "zyz")
 _DOF_NAMES = ("flexion", "rotation", "adduction")
+
+# swing-twist replaces Cardan as the one decomposition for every joint.
+from movalytics.kinematics.decompose import decompose_swing_twist  # noqa: E402
+
+_EYE = np.eye(3)
+
+
+def _swing_frame(order: str):
+    """(twist axis, swing axis 1, swing axis 2) for the swing-twist decode.
+
+    Keyed by the order's first axis = the twist (bone long) axis; the two body
+    axes perpendicular to it span the swing plane. Orders sharing a first axis
+    collapse to the same frame, so the Phase-1 order loop effectively searches
+    the three twist-axis candidates. The `order` string is retained on the
+    table for provenance only (the extractor ignores it for swing-twist).
+    """
+    t = "xyz".index(order[0])
+    return _EYE[t], _EYE[(t + 1) % 3], _EYE[(t + 2) % 3]
 _DOF_PERMS = list(_itertools.permutations(_DOF_NAMES))
 
 # Joints fit by the calibration; duplicated here from core.py so this
@@ -71,7 +94,7 @@ def _score_trial(
             continue
         R_clean = mats[valid]
         for order in _CARDAN_ORDERS:
-            q_clean = Rotation.from_matrix(R_clean).as_euler(order, degrees=True)
+            q_clean = np.degrees(decompose_swing_twist(R_clean, *_swing_frame(order)))
             q_deg = np.full((len(mats), 3), np.nan)
             q_deg[valid] = q_clean
             for idx in range(3):

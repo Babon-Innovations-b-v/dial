@@ -21,7 +21,7 @@ per frame, no inverse-kinematics or musculoskeletal-modelling stage.
 The procedure is three small steps (paper §2.2):
 
 1. **Step 1** — isolate joint motion: $R_{\text{motion}} = R_{\text{local}}\,R_{\text{rest,local}}^{-1}$
-2. **Step 2** — decompose along three calibrated axes: $R_{\text{motion}} = R(e_3, c_2)\,R(e_2, c_1)\,R(e_1, c_0)$
+2. **Step 2** — swing-twist decompose about the calibrated axes: a twist about the bone long axis $e_1$ plus a swing projected onto $e_2, e_3$, giving three magnitudes $(c_0, c_1, c_2)$
 3. **Step 3** — linear projection to the clinical convention: $\theta = w_1 c_0 + w_2 c_1 + w_3 c_2 + \delta$
 
 The parameters $(e_1, e_2, e_3, w_1, w_2, w_3, \delta)$ per joint
@@ -35,10 +35,16 @@ with the SOMA skeleton on OpenCap LabValidation.
 On the OpenCap LabValidation cohort (9 subjects, 720 trials,
 leave-one-subject-out cross-validation), pooled mean absolute error
 on the 15 rotational degrees of freedom comparable to the OpenCap
-Monocular reference set is **4.94° raw / 3.22° centred**, with
-correlations of 0.96–0.99 (knee flexion), 0.98 (hip flexion), and
-0.90–0.94 (shoulder flexion) on the strong-amplitude DOFs. Full
+Monocular reference set is **4.50° raw / 3.11° centred**, with
+correlations of 0.98–0.99 (knee flexion), 0.98 (hip flexion), and
+0.90–0.93 (shoulder flexion) on the strong-amplitude DOFs. Full
 per-DOF table + protocol in the paper.
+
+Repeating the identical procedure on a second body model, SAM 3D Body
+(MHR skeleton), changing only the calibration table, gives **4.66°**,
+statistically indistinguishable from GEM-X: evidence that the
+extraction is body-model agnostic. That table ships here too
+(`calibrations/mhr_sam3dbody_v1`).
 
 ## Install
 

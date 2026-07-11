@@ -18,10 +18,9 @@ The three phases match the paper's §2.3:
   **Phase 3 — weights and offset.**
     Per (joint, clinical joint angle), determine the three projection
     weights and the offset that close the residual amplitude mismatch
-    and the rest-pose vs clinical-neutral offset. The offset is fixed to
-    the documented geometric value for joints whose rest pose nearly
-    coincides with the clinical neutral; otherwise it is fit alongside
-    the weights.
+    and the rest-pose vs clinical-neutral offset. The offset is the
+    free-fit OLS intercept, fit alongside the weights, uniform for every
+    joint.
 
 Sync alignment between predicted and reference is by `frame_idx`
 intersection plus a per-trial knee-anchor lag fit (a calibration-
@@ -31,11 +30,12 @@ validation.
 
 Public surface:
 
-- `calibrate(bundle, cohort=None, held_out_subject=None)` — full
-  three-phase fit. Returns a JSON-ready payload (schema in
+- `calibrate(bundle, cohort=None, held_out_subject=None)`
+  — full three-phase fit. Returns a JSON-ready payload (schema in
   `movalytics.mapping`). When `held_out_subject` is set, that subject's
   trials are excluded from the fit and scored after the fact against
-  the fitted mapping (the LOSO per-fold primitive).
+  the fitted mapping (the LOSO per-fold primitive). Phase 3's offset δ
+  is the free-fit intercept, uniform for every joint.
 - `CalibrationError` — raised when no data can be loaded.
 """
 from movalytics.calibrate.core import CalibrationError, calibrate

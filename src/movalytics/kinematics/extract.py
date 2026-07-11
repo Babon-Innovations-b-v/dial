@@ -25,7 +25,7 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.transform import Rotation
 
-from movalytics.kinematics.decompose import decompose_custom_axes
+from movalytics.kinematics.decompose import decompose_custom_axes, decompose_swing_twist
 from movalytics.kinematics.pelvis import pelvis_transverse_rotation_from_yaw
 from movalytics.kinematics.rotations import project_so3, safe_rot_inv
 from movalytics.mapping import JointMapping, Mapping, load_mapping
@@ -159,7 +159,10 @@ def _decompose_one(R_motion: np.ndarray, jm: JointMapping,
     R_clean = R_motion[valid]
     if jm.axes is not None:
         e1, e2, e3 = (np.asarray(a, dtype=float) for a in jm.axes)
-        q_raw_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+        if jm.decomposition == "swing_twist":
+            q_raw_rad = decompose_swing_twist(R_clean, e1, e2, e3)
+        else:
+            q_raw_rad = decompose_custom_axes(R_clean, e1, e2, e3)
         q_raw = np.degrees(q_raw_rad)
     else:
         q_raw = Rotation.from_matrix(R_clean).as_euler(jm.order, degrees=True)
@@ -175,11 +178,25 @@ def _decompose_one(R_motion: np.ndarray, jm: JointMapping,
         else:
             q_processed[:, i] = dof.scale * dof.sign * q_raw[:, i] + dof.offset
     q_deg[valid] = q_processed
-    # Lock detection: middle-axis (idx 1) singularity at β ≈ ±90° for
-    # Tait-Bryan. The middle index of scipy's intrinsic decomposition is
-    # always at index 1.
-    beta_rad = np.radians(q_raw[:, 1])
-    lock[valid] = np.abs(np.cos(beta_rad)) < jm.lock_threshold
+    # Lock detection.
+    if jm.decomposition == "swing_twist":
+        # Swing-twist: the twist channel is ill-defined only as the swing
+        # angle approaches 180° (bone axis fully reversed). Flag near that,
+        # not the mid-range. swing magnitude ≈ hypot(swing·e2, swing·e3).
+        swing_mag = np.radians(np.hypot(q_raw[:, 1], q_raw[:, 2]))
+        lock[valid] = (np.abs(np.sin(swing_mag)) < jm.lock_threshold) & (np.cos(swing_mag) < 0)
+    else:
+        # Cardan middle-axis gimbal: Tait-Bryan locks at β ≈ ±90° (|cos β| → 0);
+        # proper-Euler (repeated outer axis, e1 ≈ e3) locks at β ≈ 0/180°
+        # (|sin β| → 0), so the test flips.
+        beta_rad = np.radians(q_raw[:, 1])
+        proper_euler = (jm.axes is not None
+                        and abs(float(np.asarray(jm.axes[0], dtype=float)
+                                      @ np.asarray(jm.axes[2], dtype=float))) > 0.99)
+        if proper_euler:
+            lock[valid] = np.abs(np.sin(beta_rad)) < jm.lock_threshold
+        else:
+            lock[valid] = np.abs(np.cos(beta_rad)) < jm.lock_threshold
     return q_deg, lock
 
 

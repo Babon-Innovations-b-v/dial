@@ -18,7 +18,6 @@ Submodule layout:
 
   movalytics.bundle      — `Bundle.open(path)`; trials, rotations, GT.
   movalytics.mapping     — `Mapping`, `JointMapping`, `DOFEntry`, IO.
-  movalytics.offsets     — documented zero-point offsets per joint.
   movalytics.signals     — per-trial signal primitives (lag, filter, spike, metrics).
   movalytics.kinematics  — extraction (rotations → clinical angles).
   movalytics.calibrate   — three-phase calibration fit.

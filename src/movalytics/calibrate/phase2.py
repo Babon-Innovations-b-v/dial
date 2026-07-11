@@ -23,7 +23,8 @@ from scipy import optimize, stats
 
 from movalytics.validation.bundle import joint_base
 from movalytics.calibrate.lag import apply_lag
-from movalytics.kinematics.decompose import decompose_custom_axes
+# swing-twist replaces Cardan as the one decomposition for every joint.
+from movalytics.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
 
 
 # Tangent-plane parameter bound (rad). 1.0 rad ≈ 57° leaves headroom
@@ -38,9 +39,15 @@ _PHASE2_MIN_DET = 0.1
 # Body-frame axes per Cardan order (used to init Phase 2 from Phase 1).
 from movalytics.calibrate.phase1 import _CARDAN_ORDERS  # noqa: E402
 
+# swing-twist init frame: twist axis = the order's first axis (the bone
+# long axis); the two body axes perpendicular to it span the swing plane. This
+# is always 3 distinct axes (no degenerate proper-Euler repeat), which the
+# swing-twist decode requires, and L-BFGS-B refines it from here.
+_BODY_AXES = [np.array([1.0, 0, 0]), np.array([0, 1.0, 0]), np.array([0, 0, 1.0])]
 _ORDER_TO_BODY_AXES: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {
-    o: tuple(np.array({"x": [1, 0, 0], "y": [0, 1, 0], "z": [0, 0, 1]}[c],
-                      dtype=float) for c in o)  # type: ignore[misc]
+    o: (_BODY_AXES["xyz".index(o[0])],
+        _BODY_AXES[("xyz".index(o[0]) + 1) % 3],
+        _BODY_AXES[("xyz".index(o[0]) + 2) % 3])
     for o in _CARDAN_ORDERS
 }
 
@@ -302,15 +309,3 @@ def _phase2_refine(
                   f"{tilts[2]:.1f})° [{elapsed:.1f}s, nfev={nfev}]")
 
     return axes_per_side, refined_picks, per_base_diag, total_r
-
-
-# (joint base, DOF name) → geometric offset locked to ISB-at-SOMA-T-pose.
-# Used in Phase 3 to remove a wasted OLS DOF on joints where SOMA bind
-# pose closely matches LaiUhlrich2022 OpenSim's neutral pose. Empirically
-# (offline LOSO on the OpenCap LabValidation cohort): −0.55° on knee, −0.16° on elbow,
-# marginal on ankle_L. Other joints' OLS-fit offsets capture real SOMA-vs-
-# OpenSim convention differences and would regress if locked.
-#
-# Elbow offset = +29.7° is the cohort-mean bone-bone angle at the SOMA
-# bind pose (RightArm → RightForeArm → RightHand), which SOMA fixes at
-# ~30° of "anatomical bind flex". Verified <0.1° drift across 9 subjects.

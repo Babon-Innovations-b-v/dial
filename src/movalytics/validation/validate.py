@@ -41,7 +41,10 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 
 from movalytics.validation.bundle import Bundle, activity_for
-from movalytics.kinematics.decompose import decompose_custom_axes
+from movalytics.kinematics.decompose import (
+    decompose_custom_axes,
+    decompose_swing_twist,
+)
 from movalytics.signals.filter import lowpass
 from movalytics.mapping import Mapping, _from_json
 
@@ -298,7 +301,13 @@ def _trial_dof_data(bundle: Bundle, sub: int, seq: str, camera: str,
         R_clean = mats[finite]
         if jm.axes is not None:
             e1, e2, e3 = (np.asarray(a, dtype=float) for a in jm.axes)
-            q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+            # Decode with the SAME decomposition the table was fit with
+            #; mixing swing-twist axes with a Cardan decode yields
+            # garbage angles — matches extract.py's per-joint branch.
+            if jm.decomposition == "swing_twist":
+                q_rad = decompose_swing_twist(R_clean, e1, e2, e3)
+            else:
+                q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
         else:
             q_rad = Rotation.from_matrix(R_clean).as_euler(jm.order)
         q_deg = np.full((len(mats), 3), np.nan)
