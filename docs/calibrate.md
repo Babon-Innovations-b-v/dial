@@ -98,7 +98,7 @@ If your body model emits something different, write a thin adapter
 that produces these `.npz` files.
 
 GEM-X is shipped as a vendored library (`lib/gemx/`), Apache-2.0.
-The driver script `tools/run_gemx.py` runs GEM-X on a directory of
+The driver script `tools/run_gemx/run_gemx.py` runs GEM-X on a directory of
 OpenCap videos and writes the `.npz` files in the expected layout.
 Needs a CUDA GPU. See [`reproduce_paper.md`](reproduce_paper.md) for
 the GEM-X path end-to-end.

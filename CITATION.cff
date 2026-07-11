@@ -9,6 +9,9 @@ authors:
   - family-names: Hendriks
     given-names: Daan
     affiliation: Babon Innovations B.V.
+  - family-names: Jansen
+    given-names: Jaap
+    affiliation: HU University of Applied Sciences Utrecht
 repository-code: "https://github.com/Babon-Innovations-b-v/movalytics"
 license-url: "https://github.com/Babon-Innovations-b-v/movalytics/blob/main/LICENSE"
 preferred-citation:
@@ -17,6 +20,11 @@ preferred-citation:
   authors:
     - family-names: Kardolus
       given-names: Joey
+      affiliation: Babon Innovations B.V.
     - family-names: Hendriks
       given-names: Daan
+      affiliation: Babon Innovations B.V.
+    - family-names: Jansen
+      given-names: Jaap
+      affiliation: HU University of Applied Sciences Utrecht
   year: 2026

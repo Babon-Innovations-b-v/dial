@@ -66,8 +66,11 @@ uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu
 
 # 3. submodules + body model
 cd lib/gemx
-git clone --depth 1 https://github.com/NVlabs/SOMA-X.git third_party/soma
-git clone --depth 1 https://github.com/facebookresearch/sam-3d-body.git third_party/sam-3d-body
+# Pinned to the commits validated for the paper; upstream can move.
+git clone https://github.com/NVlabs/SOMA-X.git third_party/soma
+git -C third_party/soma checkout 8663276
+git clone https://github.com/facebookresearch/sam-3d-body.git third_party/sam-3d-body
+git -C third_party/sam-3d-body checkout b5c765a
 uv pip install -e third_party/soma
 (cd third_party/soma && git lfs pull)         # SOMA neutral assets (~830 MB)
 bash scripts/install_env.sh                    # gem + detectron2
@@ -106,7 +109,7 @@ The `.npz` input carries the arrays the extraction needs:
 | `joint_names`      | `(J,)`         | str   | yes |
 | `com_velocity`     | `(T, 3)`       | float | optional — for the pelvis transverse-rotation channel |
 
-This is the same schema `tools/run_gemx.py` emits, so its per-trial
+This is the same schema `tools/run_gemx/run_gemx.py` emits, so its per-trial
 `.npz` files feed `movalytics extract` directly — no conversion step.
 
 Output: one CSV per joint in `--out-dir`. Each CSV has `time_s`, one
@@ -223,7 +226,7 @@ described in [`docs/calibrate.md`](docs/calibrate.md)).
 @article{kardolus2026movalytics,
   title  = {Direct Clinical Joint Angle Extraction from Parametric Body
             Model Rotation Matrices},
-  author = {Kardolus, J. and Hendriks, D.},
+  author = {Kardolus, J. and Hendriks, D. and Jansen, J.},
   year   = {2026},
   note   = {Companion repository: https://github.com/Babon-Innovations-b-v/movalytics},
 }

@@ -15,7 +15,7 @@ Released under the **PolyForm Noncommercial License 1.0.0** (see
   documentation.
 
 The extraction procedure is the subject of a pending patent
-application (P62056409NL1, filed 9 April 2026). The patent grant in
+application (P62056409NL, filed 9 April 2026). The patent grant in
 the PolyForm Noncommercial license covers the procedure for the same
 noncommercial scope as the copyright grant. Commercial use of the
 procedure requires a separate written license from Babon Innovations
@@ -31,7 +31,7 @@ inference tool released with GENMO).
 Licence: Apache License 2.0 — see `lib/gemx/LICENSE`.
 
 Vendored here for convenience. Model weights are not included in the
-repository; fetch them via `movalytics fetch-weights`. Any
+repository; fetch them via `python tools/fetch_weights/fetch_weights.py`. Any
 modifications we have made are listed in `lib/gemx/CHANGES.md` (when
 present).
 
