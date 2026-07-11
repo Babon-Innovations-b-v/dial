@@ -320,3 +320,21 @@ format `movalytics build-bundle` expects (`gemx_output/Subject{N}/
 4 onward as
 above with `movalytics calibrate` to produce a new calibration JSON. See
 [`calibrate.md`](calibrate.md) for the calibration workflow.
+
+## SAM 3D Body / MHR (paper Appendix C)
+
+The paper's second body model is SAM 3D Body with the MHR skeleton. Its
+calibration table ships here as `calibrations/mhr_sam3dbody_v1.json`, and the
+clinical-angle extraction is identical to the GEM-X path — only the calibration
+changes. So once you have SAM 3D Body's per-segment rotation matrices in the
+`.npz` format above (MHR segment names), `movalytics extract --calibration
+mhr_sam3dbody_v1` and `movalytics calibrate/loso/validate` reproduce the
+Appendix C numbers exactly as for GEM-X.
+
+Limitation: the SAM 3D Body estimator itself is not vendored in this release.
+The paper's Appendix C numbers come from a real-time C++/TensorRT build of
+SAM 3D Body with its own model weights, under Meta's SAM license, which is a
+separate distribution from this repository. So this release ships the MHR
+calibration and the extraction path, but producing the MHR rotation matrices
+from raw video needs that external engine. The reproducible unit here is the
+rotation-matrix bundle plus the shipped calibration, not a from-video run.

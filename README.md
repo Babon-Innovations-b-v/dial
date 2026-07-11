@@ -66,9 +66,10 @@ uv venv .venv --python 3.10
 source .venv/bin/activate
 uv pip install -e .
 
-# 2. CUDA-matched torch — pick the index that fits your GPU/driver:
-#    cu124 / cu126 / cu130 (Blackwell/RTX 5xxx needs cu130+)
-uv pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130
+# 2. CUDA-matched torch. GEM-X pins torch==2.10.0+cu126, so install that
+#    exact build from the cu126 index (runs on any recent NVIDIA driver):
+uv pip install torch==2.10.0+cu126 torchvision==0.25.0+cu126 \
+    --index-url https://download.pytorch.org/whl/cu126
 
 # 3. submodules + body model
 cd lib/gemx
@@ -79,6 +80,20 @@ git clone https://github.com/facebookresearch/sam-3d-body.git third_party/sam-3d
 git -C third_party/sam-3d-body checkout b5c765a
 uv pip install -e third_party/soma
 (cd third_party/soma && git lfs pull)         # SOMA neutral assets (~830 MB)
+
+# GEM-X loads the SOMA template rig + procedural transforms from the
+# nvidia/soma-x HF cache, but they ship in the SOMA-X clone. Seed the
+# cache dir, then copy those assets in so GEM-X can find them:
+SOMA_HF=$(python -c "from huggingface_hub import snapshot_download as s; print(s('nvidia/soma-x'))")
+cp -n third_party/soma/assets/SOMA_template_rig.usda \
+      third_party/soma/assets/SOMA_procedural_transforms.json \
+      third_party/soma/assets/SOMA_neutral.npz "$SOMA_HF"/
+
+# system libs OpenCV needs on a headless box (skip on desktop Linux):
+#   sudo apt-get install -y libgl1 libglib2.0-0
+# install_env.sh builds detectron2 from source. With a CUDA toolkit present
+# it builds GPU ops; without one (no nvcc), unset CUDA_HOME first so it
+# builds CPU-only — detection then runs on CPU, fine for short clips.
 bash scripts/install_env.sh                    # gem + detectron2
 cd ../..
 
@@ -257,6 +272,10 @@ Movalytics is dual-licensed.
 Vendored third-party components under `lib/gemx/` and its
 submodules keep their original licenses (Apache 2.0, BSD, etc.);
 see [`ATTRIBUTIONS.md`](ATTRIBUTIONS.md).
+
+The extraction method is the subject of patent application
+P62056409NL; see [`NOTICE`](NOTICE). The noncommercial license grants
+patent rights for noncommercial use only.
 
 ## Contact
 
