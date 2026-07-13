@@ -39,7 +39,12 @@ from movalytics.signals.filter import lowpass
 # rotation matrices for. The pelvis is the root (no parent).
 _JOINT_PAIRS: list[tuple[str, str | None, str]] = [
     ("pelvis",     None,            "Hips"),
-    ("trunk",      "Hips",          "Spine1"),
+    # Trunk references pelvis->chest (the whole back), matching the patent
+    # (para 78: trunk angles from the pelvis parent and chest child) and the
+    # OpenSim reference, which collapses the back into one lumbar joint =
+    # thorax vs pelvis. Hips->Spine1 measured only the lower spine and
+    # under-read the trunk.
+    ("trunk",      "Hips",          "Chest"),
     ("hip_R",      "Hips",          "RightLeg"),
     ("hip_L",      "Hips",          "LeftLeg"),
     ("knee_R",     "RightLeg",      "RightShin"),
