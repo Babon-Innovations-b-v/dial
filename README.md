@@ -167,7 +167,19 @@ download GEM-X weights (~12 GB), run GEM-X on the videos (needs a
 CUDA GPU, 4–12 h on an L4), build a local bundle, then run
 LOSO / validate / waveforms on CPU.
 
-Full walkthrough with hardware / disk / time per step:
+This reproduces the GEM-X headline (matched-15 MAE 4.50° / cMAE 3.11° /
+r 0.695). The **SAM 3D Body / MHR** result (Appendix C, 4.66° / 3.46° / 0.615)
+uses a different estimator whose real-time engine is not part of this release,
+so it reproduces from a shipped rotation-matrix bundle instead of raw video:
+
+```bash
+python tools/fetch_bundle/fetch_bundle.py --out ./appendix_c_bundle
+movalytics loso     ./appendix_c_bundle --output loso_c.json
+movalytics validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
+```
+
+Full walkthrough with hardware / disk / time per step, plus the Appendix C
+detail:
 **[`docs/reproduce_paper.md`](docs/reproduce_paper.md)**.
 
 The end-to-end command sequence:
@@ -233,10 +245,9 @@ described in [`docs/calibrate.md`](docs/calibrate.md)).
 | `src/movalytics/sources/`    | `gemx` + `csv` adapters feeding `bundle_build` |
 | `src/movalytics/mapping.py`  | Calibration schema + JSON IO |
 | `src/movalytics/calibrations.py` | Registry — `list_calibrations()`, `load_calibration(name)` |
-| `src/movalytics/offsets.py`  | Documented per-joint geometric offsets |
 | `calibrations/`              | Registered calibrations, one JSON per (body model, skeleton, cohort) |
 | `lib/gemx/`                  | Vendored GEM-X body model (Apache 2.0; weights fetched separately) |
-| `tools/`                     | External workflow scripts — `run_gemx/`, `fetch_weights/`, `reproduce_paper/`, `test_e2e/` (each one self-contained, see `tools/README.md`) |
+| `tools/`                     | External workflow scripts — `run_gemx/`, `fetch_weights/`, `fetch_bundle/` (Appendix C bundle), `reproduce_paper/`, `test_e2e/` (each one self-contained, see `tools/README.md`) |
 | `docs/`                      | `reproduce_paper.md`, `calibrate.md` |
 | `LICENSE`                    | PolyForm Noncommercial 1.0.0 — free for noncommercial use; commercial via licensing@babon.eu |
 | `ATTRIBUTIONS.md`            | Third-party component credits |

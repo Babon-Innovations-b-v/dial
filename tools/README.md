@@ -8,6 +8,7 @@ files.
 |---|---|---|---|
 | `run_gemx/`         | `run_gemx.py`         | Drive GEM-X on a directory of videos → per-trial rotation `.npz` (the same schema `movalytics extract` and `movalytics build-bundle` consume). | **CUDA GPU** |
 | `fetch_weights/`    | `fetch_weights.py`    | Pull GEM-X model weights (~12 GB) from `huggingface.co/nvidia/GEM-X` into `lib/gemx/weights/`. | network |
+| `fetch_bundle/`     | `fetch_bundle.py`     | Download the Appendix C validation bundle (SAM 3D Body / MHR, ~385 MB) from the GitHub release, so `movalytics validate` reproduces Appendix C without the non-public SAM 3D Body engine. | network |
 | `reproduce_paper/`  | `reproduce_paper.py`  | One-shot end-to-end paper-reproduction orchestrator: run_gemx → build-bundle → loso → validate → waveforms. Skip-if-exists per step. | mixed |
 | `test_e2e/`         | `test_e2e.py`         | One-video regression test — video → GEM-X → `movalytics extract` → diff vs the checked-in `expected/*.csv`. | **CUDA GPU** |
 

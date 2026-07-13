@@ -326,15 +326,27 @@ above with `movalytics calibrate` to produce a new calibration JSON. See
 The paper's second body model is SAM 3D Body with the MHR skeleton. Its
 calibration table ships here as `calibrations/mhr_sam3dbody_v1.json`, and the
 clinical-angle extraction is identical to the GEM-X path — only the calibration
-changes. So once you have SAM 3D Body's per-segment rotation matrices in the
-`.npz` format above (MHR segment names), `movalytics extract --calibration
-mhr_sam3dbody_v1` and `movalytics calibrate/loso/validate` reproduce the
-Appendix C numbers exactly as for GEM-X.
+changes.
 
-Limitation: the SAM 3D Body estimator itself is not vendored in this release.
+Unlike GEM-X, the SAM 3D Body estimator is **not** vendored in this release.
 The paper's Appendix C numbers come from a real-time C++/TensorRT build of
 SAM 3D Body with its own model weights, under Meta's SAM license, which is a
-separate distribution from this repository. So this release ships the MHR
-calibration and the extraction path, but producing the MHR rotation matrices
-from raw video needs that external engine. The reproducible unit here is the
-rotation-matrix bundle plus the shipped calibration, not a from-video run.
+separate distribution from this repository. So Appendix C cannot be reproduced
+from raw video the way the GEM-X path can. The reproducible unit is the
+**rotation-matrix bundle** SAM 3D Body produced, plus the shipped calibration.
+
+That bundle (batch `sam3dbody-v1`: 9 subjects, 5 cameras, 720 trials, ~385 MB)
+is a GitHub release asset, not a committed file, so a clone stays small. Fetch
+it and reproduce:
+
+```bash
+python tools/fetch_bundle/fetch_bundle.py --out ./appendix_c_bundle
+movalytics loso     ./appendix_c_bundle --output loso_c.json
+movalytics validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
+```
+
+This reproduces the Appendix C SAM 3D Body / MHR headline: matched-15
+**MAE 4.66° / cMAE 3.46° / r 0.615** (subject-bootstrap 95% CI 4.37–5.19°),
+statistically indistinguishable from GEM-X's 4.50°. The GEM-X block reproduces
+the same way from its own bundle; both use `movalytics validate` on a bundle,
+so no GPU or body model is needed for this step.
