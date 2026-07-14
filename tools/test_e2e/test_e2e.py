@@ -25,7 +25,10 @@ Inputs the test needs:
 
   tools/e2e/expected/<joint>.csv
         The known-good clinical-angle outputs against which the test
-        compares. Generated once on a verified pass and committed.
+        compares. Ships EMPTY: generate them once on a GPU box with
+        `--regenerate-expected`, then commit. The authoritative accuracy
+        check is the cohort-level `movalytics validate` (see
+        docs/reproduce_paper.md); this is a single-video smoke test.
 
   GEM-X weights at lib/gemx/weights/
   (run `python tools/fetch_weights/fetch_weights.py`)
