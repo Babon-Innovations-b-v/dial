@@ -34,3 +34,4 @@ examples/output/
 # E2E test artefacts (regenerated on every run)
 tools/test_e2e/walking.mp4
 tools/test_e2e/_run/
+validation_data/
