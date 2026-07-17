@@ -1,0 +1,36 @@
+[project]
+name = "movalytics"
+version = "0.1.0"
+description = "Direct extraction of clinical joint angles from parametric body-model rotation matrices."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [
+    { name = "Babon Innovations B.V.", email = "support@babon.eu" },
+]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=2.0",
+    "scipy>=1.10",
+    "pyarrow>=14.0",
+    "matplotlib>=3.7",
+]
+
+[project.scripts]
+movalytics = "movalytics.__main__:main"
+
+[project.urls]
+Paper       = "https://github.com/Babon-Innovations-b-v/movalytics"  # TODO: arXiv link once posted
+Repository  = "https://github.com/Babon-Innovations-b-v/movalytics"
+Issues      = "https://github.com/Babon-Innovations-b-v/movalytics/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/movalytics"]
+# Bundle calibrations/ inside the wheel so `load_calibration()` works after pip install
+# without the source checkout.
+[tool.hatch.build.targets.wheel.force-include]
+"calibrations" = "movalytics/_calibrations"

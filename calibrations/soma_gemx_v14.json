@@ -1,0 +1,725 @@
+{
+  "method": "movalytics-v1",
+  "fit_source": "bundle bundle, cohort all = 720 trials, per-joint Cardan order \u00d7 component-index permutation \u00d7 bilateral signs.",
+  "fit_date": "2026-07-08",
+  "_total_r": 15.742,
+  "joints": {
+    "knee_L": {
+      "order": "zxy",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.06426727780212976,
+          0.3158197606681866,
+          0.9466401617168972
+        ],
+        [
+          0.958806715309519,
+          0.24745625833291415,
+          -0.1394814786602332
+        ],
+        [
+          0.401252031807903,
+          0.8524616867124623,
+          -0.33512069416461515
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "flexion",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 2.9018147865605037,
+          "informational": false,
+          "fit_r": 0.9755,
+          "scale": 0.990838,
+          "weights": [
+            0.752687,
+            0.138569,
+            -0.990838
+          ]
+        },
+        {
+          "name": "_off_axis_1",
+          "component_index": 1,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "_off_axis_2",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        }
+      ]
+    },
+    "knee_R": {
+      "order": "zxy",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.06426727780212976,
+          0.3158197606681866,
+          0.9466401617168972
+        ],
+        [
+          0.958806715309519,
+          0.24745625833291415,
+          -0.1394814786602332
+        ],
+        [
+          0.401252031807903,
+          0.8524616867124623,
+          -0.33512069416461515
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "flexion",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 2.9018147865605037,
+          "informational": false,
+          "fit_r": 0.9807,
+          "scale": 0.990838,
+          "weights": [
+            0.752687,
+            0.138569,
+            -0.990838
+          ]
+        },
+        {
+          "name": "_off_axis_1",
+          "component_index": 1,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "_off_axis_2",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        }
+      ]
+    },
+    "pelvis": {
+      "order": "xyz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.990840270743938,
+          -0.07956823557404444,
+          0.10910753301084565
+        ],
+        [
+          0.7000762266815309,
+          0.7000762266815309,
+          0.1406646852294473
+        ],
+        [
+          0.5773502691896258,
+          0.5773502691896258,
+          0.5773502691896258
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "flexion",
+          "component_index": 0,
+          "sign": -1,
+          "offset": -6.0941733402569565,
+          "informational": false,
+          "fit_r": 0.5613,
+          "scale": 1.106685,
+          "weights": [
+            1.106685,
+            -0.345415,
+            0.080809
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 1,
+          "sign": -1,
+          "offset": -0.4020320368360305,
+          "informational": true,
+          "source": "com_yaw",
+          "fit_r": 0.2633
+        },
+        {
+          "name": "adduction",
+          "component_index": 2,
+          "sign": 1,
+          "offset": -0.8829491351436642,
+          "informational": false,
+          "fit_r": 0.3973,
+          "scale": 0.224076,
+          "weights": [
+            0.006823,
+            -0.122194,
+            0.224076
+          ]
+        }
+      ]
+    },
+    "trunk": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          -0.24021780753125718,
+          0.9705979658945021,
+          0.015329499219831596
+        ],
+        [
+          -0.19801216240463884,
+          0.6931057579979548,
+          0.6931057579979548
+        ],
+        [
+          0.9696281131517456,
+          0.24284402047729065,
+          0.029122223545104787
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "adduction",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 1.4488993934085703,
+          "informational": false,
+          "fit_r": 0.4991,
+          "scale": 0.62348,
+          "weights": [
+            0.62348,
+            0.016471,
+            -0.342821
+          ]
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": -6.6450093660313,
+          "informational": false,
+          "fit_r": 0.6786,
+          "scale": 0.844245,
+          "weights": [
+            -0.081628,
+            0.844245,
+            0.364357
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 2,
+          "sign": 1,
+          "offset": -1.5751145531732815,
+          "informational": false,
+          "fit_r": 0.443,
+          "scale": 0.469701,
+          "weights": [
+            -0.02915,
+            0.041885,
+            0.469701
+          ]
+        }
+      ]
+    },
+    "elbow_L": {
+      "order": "xyz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.8787001242363778,
+          0.47185327291540813,
+          -0.07239185386486177
+        ],
+        [
+          0.33187203089272554,
+          0.9254711543634678,
+          -0.18265841768801197
+        ],
+        [
+          0.2697814725570414,
+          -0.37191786222892753,
+          0.8881976473848705
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "_off_axis_0",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "_off_axis_1",
+          "component_index": 1,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "flexion",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 24.56091466426676,
+          "informational": false,
+          "fit_r": 0.7168,
+          "scale": 1.02691,
+          "weights": [
+            -0.007535,
+            0.321745,
+            1.02691
+          ]
+        }
+      ]
+    },
+    "elbow_R": {
+      "order": "xyz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.8787001242363778,
+          0.47185327291540813,
+          -0.07239185386486177
+        ],
+        [
+          0.33187203089272554,
+          0.9254711543634678,
+          -0.18265841768801197
+        ],
+        [
+          0.2697814725570414,
+          -0.37191786222892753,
+          0.8881976473848705
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "_off_axis_0",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "_off_axis_1",
+          "component_index": 1,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "flexion",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 24.56091466426676,
+          "informational": false,
+          "fit_r": 0.7161,
+          "scale": 1.02691,
+          "weights": [
+            -0.007535,
+            0.321745,
+            1.02691
+          ]
+        }
+      ]
+    },
+    "shoulder_L": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.5140700452274924,
+          0.8576368389984307,
+          -0.01382175794115677
+        ],
+        [
+          -0.006679459154177508,
+          0.020158409266968973,
+          0.9997744862523913
+        ],
+        [
+          0.9993328822950147,
+          0.0067942657595149785,
+          -0.03588353824147471
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "adduction",
+          "component_index": 0,
+          "sign": -1,
+          "offset": -50.28836722465703,
+          "informational": false,
+          "fit_r": 0.4311,
+          "scale": 0.511726,
+          "weights": [
+            0.511726,
+            -0.002607,
+            -0.051952
+          ]
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 34.219879308492025,
+          "informational": false,
+          "fit_r": 0.8118,
+          "scale": 1.162801,
+          "weights": [
+            -0.028322,
+            1.162801,
+            0.033829
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 2,
+          "sign": -1,
+          "offset": 21.58101419558133,
+          "informational": false,
+          "fit_r": 0.4663,
+          "scale": 0.815949,
+          "weights": [
+            -0.175288,
+            0.029497,
+            0.815949
+          ]
+        }
+      ]
+    },
+    "shoulder_R": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.5140700452274924,
+          0.8576368389984307,
+          -0.01382175794115677
+        ],
+        [
+          -0.006679459154177508,
+          0.020158409266968973,
+          0.9997744862523913
+        ],
+        [
+          0.9993328822950147,
+          0.0067942657595149785,
+          -0.03588353824147471
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "adduction",
+          "component_index": 0,
+          "sign": 1,
+          "offset": -50.28836722465703,
+          "informational": false,
+          "fit_r": 0.4506,
+          "scale": 0.511726,
+          "weights": [
+            0.511726,
+            -0.002607,
+            -0.051952
+          ]
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 34.219879308492025,
+          "informational": false,
+          "fit_r": 0.7991,
+          "scale": 1.162801,
+          "weights": [
+            -0.028322,
+            1.162801,
+            0.033829
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 21.58101419558133,
+          "informational": false,
+          "fit_r": 0.4673,
+          "scale": 0.815949,
+          "weights": [
+            -0.175288,
+            0.029497,
+            0.815949
+          ]
+        }
+      ]
+    },
+    "ankle_L": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          -0.278957472765076,
+          0.9602788649356027,
+          0.0068724047110520796
+        ],
+        [
+          0.05765425400142259,
+          0.29600424473816717,
+          0.9534450556233046
+        ],
+        [
+          0.7802411104330444,
+          -0.6246119971769006,
+          0.03291903055822342
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "_off_axis_0",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 6.697611031247016,
+          "informational": false,
+          "fit_r": 0.8374,
+          "scale": 0.863475,
+          "weights": [
+            0.048781,
+            0.863475,
+            -0.52864
+          ]
+        },
+        {
+          "name": "adduction",
+          "component_index": 2,
+          "sign": 1,
+          "offset": -5.36860360157324,
+          "informational": false,
+          "fit_r": 0.2433,
+          "scale": 0.60335,
+          "weights": [
+            0.469168,
+            -0.038854,
+            0.60335
+          ]
+        }
+      ]
+    },
+    "ankle_R": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          -0.278957472765076,
+          0.9602788649356027,
+          0.0068724047110520796
+        ],
+        [
+          0.05765425400142259,
+          0.29600424473816717,
+          0.9534450556233046
+        ],
+        [
+          0.7802411104330444,
+          -0.6246119971769006,
+          0.03291903055822342
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "_off_axis_0",
+          "component_index": 0,
+          "sign": 1,
+          "offset": 0.0,
+          "informational": true
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 6.697611031247016,
+          "informational": false,
+          "fit_r": 0.8668,
+          "scale": 0.863475,
+          "weights": [
+            0.048781,
+            0.863475,
+            -0.52864
+          ]
+        },
+        {
+          "name": "adduction",
+          "component_index": 2,
+          "sign": 1,
+          "offset": -5.36860360157324,
+          "informational": false,
+          "fit_r": 0.4253,
+          "scale": 0.60335,
+          "weights": [
+            0.469168,
+            -0.038854,
+            0.60335
+          ]
+        }
+      ]
+    },
+    "hip_L": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.14548363255434654,
+          0.9890102921842452,
+          -0.026327829618595443
+        ],
+        [
+          0.009224541297718611,
+          0.02472683895086088,
+          0.999651684974994
+        ],
+        [
+          0.7231422907309385,
+          0.6906857252028915,
+          0.004296086284833037
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "adduction",
+          "component_index": 0,
+          "sign": -1,
+          "offset": -1.3970472825947047,
+          "informational": false,
+          "fit_r": 0.5475,
+          "scale": 0.595696,
+          "weights": [
+            0.595696,
+            -0.024015,
+            -0.062345
+          ]
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 11.752116609163584,
+          "informational": false,
+          "fit_r": 0.9228,
+          "scale": 1.060487,
+          "weights": [
+            -0.075395,
+            1.060487,
+            0.137386
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 2,
+          "sign": -1,
+          "offset": 1.5030956606874628,
+          "informational": false,
+          "fit_r": 0.5147,
+          "scale": 0.595706,
+          "weights": [
+            0.137458,
+            -0.001774,
+            0.595706
+          ]
+        }
+      ]
+    },
+    "hip_R": {
+      "order": "yxz",
+      "decomposition": "swing_twist",
+      "lock_threshold": 0.05,
+      "axes": [
+        [
+          0.14548363255434654,
+          0.9890102921842452,
+          -0.026327829618595443
+        ],
+        [
+          0.009224541297718611,
+          0.02472683895086088,
+          0.999651684974994
+        ],
+        [
+          0.7231422907309385,
+          0.6906857252028915,
+          0.004296086284833037
+        ]
+      ],
+      "dofs": [
+        {
+          "name": "adduction",
+          "component_index": 0,
+          "sign": 1,
+          "offset": -1.3970472825947047,
+          "informational": false,
+          "fit_r": 0.4282,
+          "scale": 0.595696,
+          "weights": [
+            0.595696,
+            -0.024015,
+            -0.062345
+          ]
+        },
+        {
+          "name": "flexion",
+          "component_index": 1,
+          "sign": -1,
+          "offset": 11.752116609163584,
+          "informational": false,
+          "fit_r": 0.9313,
+          "scale": 1.060487,
+          "weights": [
+            -0.075395,
+            1.060487,
+            0.137386
+          ]
+        },
+        {
+          "name": "rotation",
+          "component_index": 2,
+          "sign": 1,
+          "offset": 1.5030956606874628,
+          "informational": false,
+          "fit_r": 0.3667,
+          "scale": 0.595706,
+          "weights": [
+            0.137458,
+            -0.001774,
+            0.595706
+          ]
+        }
+      ]
+    }
+  }
+}

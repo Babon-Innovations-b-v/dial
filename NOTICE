@@ -1,0 +1,29 @@
+Movalytics — Clinical Angles Engine
+Copyright (c) 2026 Babon Innovations B.V., Utrecht, The Netherlands.
+
+This software implements methods that are the subject of Netherlands
+patent application no. 4001444 (Babon reference P62056409NL), and of any
+patent granted on it or claiming priority from it.
+
+The software is licensed under the Babon Noncommercial Research License
+1.0 (see LICENSE). Under that license:
+
+  - Personal use and non-commercial academic research are permitted, and
+    carry a patent license limited to exactly that use.
+
+  - Commercial use and clinical use are NOT permitted. No patent rights
+    are granted for them, by implication or otherwise, and all other
+    rights under the patents are expressly reserved.
+
+Clinical use means any use in, or in support of, the care of an
+identifiable person. It is reserved whether or not a fee is charged, and
+whether or not the user is a non-commercial, public, charitable,
+academic, or health organisation. A hospital treating patients needs a
+commercial license.
+
+This is not a medical device. It is research software: not CE-marked, not
+cleared or approved by any regulator, and not validated for clinical
+decision-making.
+
+For a commercial license, including patent rights, contact Babon
+Innovations B.V. at support@babon.eu.

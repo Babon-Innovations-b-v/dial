@@ -1,0 +1,148 @@
+Movalytics — Clinical Angles Engine
+
+Required Notice: Copyright 2026 Babon Innovations B.V., Amsterdamsestraatweg
+199, 3551 CB Utrecht, The Netherlands, KvK 97969486 (https://babon.eu)
+
+Required Notice: This software implements methods that are the subject of
+Netherlands patent application no. 4001444 (Babon reference P62056409NL).
+No patent rights are granted for any reserved purpose. See NOTICE.
+
+Licensed under the Babon Noncommercial Research License 1.0 (the
+"License"). In short: personal use and research at a noncommercial
+research organization are free; commercial use and clinical use are
+reserved and need a separate written license from Babon Innovations B.V.
+Contact support@babon.eu.
+
+These terms apply to the source code, calibration tables, documentation,
+and example materials in this repository that were authored by Babon
+Innovations B.V. They do NOT apply to vendored third-party components,
+which keep their original licenses. See `ATTRIBUTIONS.md` and the
+component-level `LICENSE` files.
+
+A copyright license is not a patent license. Read [Patent
+License](#patent-license) and [Reserved Purposes](#reserved-purposes)
+before you rely on this software.
+
+================================================================================
+
+# Babon Noncommercial Research License 1.0
+
+## Acceptance
+
+In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+
+## Copyright License
+
+The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+
+## Distribution License
+
+The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+
+You may distribute the software, with or without changes, only under these terms, unchanged.  You may not offer or impose any additional or different terms, and you may not grant anyone rights beyond those you have under these terms.  Everyone who gets a copy from you gets their licenses from the licensor under these terms, and no other rights.
+
+## Notices
+
+You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+
+> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+
+## Changes and New Works License
+
+The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
+
+Any changes and new works you make based on the software are themselves covered by these terms.  You must mark each file you change as changed by you, with the date, so that no one mistakes your version for the licensor's.
+
+## Patent License
+
+The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software for a permitted purpose.
+
+The licensor's patent claims include Netherlands patent application no. 4001444 (licensor reference P62056409NL), any patent granted on it, and any patent, continuation, divisional, or national-phase entry claiming priority from it.
+
+Your patent license does not cover any reserved purpose.  The licensor expressly reserves all rights in its patent claims outside your patent license, and grants no patent license by implication, estoppel, or otherwise.  Practicing the licensor's patent claims for a reserved purpose infringes them, whether or not you have any license under these terms, and whether or not you use the software to do it.  These terms are not a covenant not to sue for any reserved purpose.
+
+## Permitted Purposes
+
+Only the purposes described in [Personal Uses](#personal-uses) and [Noncommercial Research Organizations](#noncommercial-research-organizations) are permitted purposes.  No other purpose is a permitted purpose.  No [reserved purpose](#reserved-purposes) is a permitted purpose.
+
+## Personal Uses
+
+Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
+
+## Noncommercial Research Organizations
+
+Use by any educational institution or public research organization, for research or teaching whose results are intended to be published or taught openly, is use for a permitted purpose regardless of the source of funding.
+
+A hospital, clinic, or other care provider is a public research organization only for work that is not a reserved purpose.
+
+## Reserved Purposes
+
+No reserved purpose is a permitted purpose, even if it would otherwise be described by [Personal Uses](#personal-uses) or [Noncommercial Research Organizations](#noncommercial-research-organizations).  Each of the following is a reserved purpose:
+
+**Selling the software.**  Practicing any or all of the rights granted to you under these terms to provide to third parties, for a fee or other consideration (including without limitation fees for hosting or consulting or support services related to the software), a product or service whose value derives, entirely or substantially, from the functionality of the software.  Providing such a product or service without a fee or other consideration is also a reserved purpose.
+
+**Clinical use.**  Any use in, or in support of, the screening, assessment, diagnosis, monitoring, treatment, rehabilitation, or management of an identifiable patient, client, or care recipient, and any use whose output informs a decision about the care of an identifiable person.  Clinical use is a reserved purpose whether or not a fee is charged, and regardless of whether you are a charitable organization, educational institution, public research organization, public safety or health organization, or government institution.
+
+**Commercial use.**  Any use for commercial advantage or monetary compensation, direct or indirect, and any use by, for, or on behalf of a business, including research carried out as a service to a business and research in which a business obtains rights in the results.
+
+**Medical device work.**  Use in the development, validation, manufacture, or regulatory conformity assessment of a medical device, or of any product or service offered to third parties.
+
+**Replicating the software.**  Using the software, or output produced with the software, to train, fine-tune, distil, or otherwise develop any model or system intended to replicate the functionality of the software.
+
+A reserved purpose is available under a separate written license from the licensor, which can include the patent rights these terms do not grant.  Contact support@babon.eu.
+
+## Citation
+
+Any publication, preprint, thesis, poster, presentation, or public report that uses the software, or that reports results produced with the software, must cite the paper identified in the `CITATION.cff` file the licensor provided with the software.
+
+If you report results produced with a changed version of the software, you must say so, and you must not present those results as results of the software as the licensor provides it.
+
+## Trademarks
+
+These terms grant you no license in the licensor's trademarks, service marks, or logos, including "Babon", "Babon Innovations", and "Movalytics".  You may use those names only to state factually where the software came from, and never to suggest that the licensor supplies, endorses, or supports your work.
+
+## Fair Use
+
+You may have "fair use" rights for the software under the law. These terms do not limit them.
+
+## No Other Rights
+
+These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
+
+## Patent Defense
+
+If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
+
+If you or your company starts, funds, or voluntarily joins any opposition, nullity action, revocation action, or other proceeding challenging the validity or enforceability of any of the licensor's patent claims, all your licenses end immediately.
+
+## Violations
+
+The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
+
+## Not a Medical Device
+
+The software is research software.  It is not a medical device.  It is not CE-marked, and no regulator has cleared or approved it.  It has not been validated for clinical decision-making.  Any accuracy figures in the paper describe specific validation cohorts under specific conditions, and are not a performance claim for any other setting.
+
+## No Liability
+
+***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
+
+## Governing Law
+
+These terms are governed by the law of the Netherlands.  The Rechtbank Midden-Nederland, location Utrecht, has exclusive jurisdiction over any dispute arising out of them.
+
+## Definitions
+
+The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
+
+**You** refers to the individual or entity agreeing to these terms.
+
+**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
+
+**Your licenses** are all the licenses granted to you for the software under these terms.
+
+**Use** means anything you do with the software requiring one of your licenses.
+
+A **business** is any individual or entity carrying on a trade or profession for profit, plus all organizations that have control over, are under the control of, or are under common control with it.  An educational institution or public research organization is not a business by reason only of charging tuition or fees, or of receiving funding from a business.
+
+The **licensor's patent claims** are the patent claims described in [Patent License](#patent-license).
