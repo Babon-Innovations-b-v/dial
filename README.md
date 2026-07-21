@@ -206,10 +206,7 @@ python tools/reproduce_paper/reproduce_paper.py \
 
 ## Use case C — calibrate on a different body model or cohort
 
-Same source-data flow with your own body model in place of GEM-X.
-The Movalytics calibration step itself is CPU and ~5 minutes; the
-cost is in the upstream body-model step (depends on which one you
-use).
+calibration will need a lot of compute. 
 
 Full walkthrough with the bundle schema:
 **[`docs/calibrate.md`](docs/calibrate.md)**.
