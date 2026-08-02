@@ -68,8 +68,11 @@ opencap_LabValidation/
 └── subject11/
 ```
 
-Nine subjects (2, 3, 4, 5, 7, 8, 9, 10, 11; subject 6 was excluded
-by the dataset authors), each with multiple trials of walking,
+Nine subjects (2, 3, 4, 5, 7, 8, 9, 10, 11). Subject 6 is present in
+the dataset with complete marker-based ground truth, but that
+participant chose not to release their video publicly, so no
+video-based method can be scored against them; nine is the ceiling
+on the public release. Each subject has multiple trials of walking,
 squats, sit-to-stand, drop jumps across five camera views. **~30 GB
 on disk** after unpacking. Note: directories are lowercase
 `subject{N}`; cameras are `Cam0`–`Cam4` (0-indexed).
@@ -139,7 +142,17 @@ A100). No multi-GPU support; parallelism is per-process.
 
 If you only care about Table 1 (the matched envelope is Cam1 + non-
 jumping), pass `--cameras Cam1` and `--exclude-activities drop_jump`
-to cut runtime by ~6× — that's enough for the headline 4.50° result.
+to cut runtime by ~6×.
+
+**This shortcut does not reproduce the headline 4.50°.** The published
+calibration is fit across all five cameras and all four activities (720
+trials); the shipped table records `cohort all = 720 trials`. Fitting on
+the Cam1 non-jumping slice alone trains on roughly 80 trials per fold
+instead of 640, which yields a camera-specialised calibration that scores
+about **4.32°** on Cam1 — better than the published figure, because it is
+tuned to the one camera it is then scored on. Use the shortcut to check
+that the pipeline runs end to end; use the full corpus to reproduce the
+paper.
 
 ## Step 4 — Build the validation bundle
 
@@ -252,10 +265,12 @@ Pearson r is daggered (greyed in the paper) where a channel's GT range of
 motion is below 15° — small-signal channels where the correlation is
 statistically unreliable; their MAE/RMSE are unaffected.
 
-Console output ends with the 15-DOF OpenCap-matched mean
-(**4.50° MAE / 3.11° cMAE / r 0.695**) and the 25-DOF all-extracted
-mean (**5.47° / 3.35° / 0.63**). These are the headline numbers in
-§3.5 of the paper.
+On a full-corpus run (all five cameras, all four activities), console
+output ends with the 15-DOF OpenCap-matched mean (**4.50° MAE / 3.11°
+cMAE / r 0.695**) and the 25-DOF all-extracted mean (**5.47° / 3.35° /
+0.63**). These are the headline numbers in §3.5 of the paper. A run
+restricted to the Cam1 non-jumping slice will not print them; see the
+note in Step 3.
 
 ## Step 7 — Reproduce Appendix B (per-DOF waveform figures)
 
