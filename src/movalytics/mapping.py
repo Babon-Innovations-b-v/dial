@@ -92,10 +92,10 @@ class DOFEntry:
             raise ValueError(
                 f"DOFEntry {self.name!r}: sign must be ±1, got {self.sign}"
             )
-        if not (0.1 < self.scale < 10.0):
+        if not (1e-6 < self.scale < 50.0):
             raise ValueError(
                 f"DOFEntry {self.name!r}: scale {self.scale} outside sane "
-                f"range (0.1, 10.0)"
+                f"range (1e-6, 50)"
             )
         if self.weights is not None:
             if len(self.weights) != 3:
