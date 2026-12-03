@@ -47,7 +47,8 @@ from dial.calibrate.phase1 import _CALIBRATION_JOINTS  # noqa: E402
 def calibrate(bundle: Bundle, cohort: str | None = None,
               held_out_subject: int | None = None,
               precomputed_axes: dict | None = None,
-              precomputed_picks: dict | None = None) -> dict:
+              precomputed_picks: dict | None = None,
+              fixed: tuple[dict, dict, dict] | None = None) -> dict:
     """Run the three-phase calibration on a validation bundle.
 
     PRED and GT are both anchored to absolute mocap time via
@@ -67,6 +68,11 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
     subject's per-DOF Pearson r / bias under the fitted axes are
     attached to the payload under `held_out`. This is the per-fold
     primitive for leave-one-subject-out validation.
+
+    `fixed` = (axes_per_side, picks_per_base, offset_by_base_dof) from
+    `dial.calibrate.fixed.fixed_calibration`: Phases 1 and 2 and the offsets
+    are read from the SOMA -> lab model table instead of searched for, and
+    Phase 3 fits only the weights.
     """
     print("[calibrate] pre-fetching GT angles...")
     gt_index = bundle.load_gt_per_trial(cohort=cohort)
@@ -132,7 +138,12 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
     print(f"[calibrate] Phase 1: picked {len(picks_per_base)} joints, "
           f"total_r={total_r:.3f}")
 
-    if precomputed_axes is not None:
+    fixed_offsets = None
+    if fixed is not None:
+        axes_per_side, refined_picks, fixed_offsets = fixed
+        total_r_phase2 = total_r
+        print("[calibrate] Phases 1-2 and offsets FIXED: read from the SOMA -> lab model table")
+    elif precomputed_axes is not None:
         # Fast Phase-3-only re-run ( follow-up): reuse saved Phase-2
         # axes + picks and skip the heavy L-BFGS axis refinement. Phase 1 still
         # ran above (cheap) to build joint_cache + lags; its picks are replaced.
@@ -149,7 +160,7 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
               f"(Δ={delta:+.3f} vs Phase 1)")
 
     scale_by_base_dof, offset_by_base_dof, weights_by_base_dof = _phase3_linear_fit(
-        refined_picks, axes_per_side, joint_cache)
+        refined_picks, axes_per_side, joint_cache, fixed_offsets)
 
     held_out_block = None
     if held_out_subject is not None:
@@ -177,6 +188,11 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
         offset_by_base_dof=offset_by_base_dof,
         weights_by_base_dof=weights_by_base_dof,
     )
+
+
+def _rounded_r(value: float | None) -> float | None:
+    """A pick's Phase 1 r for the payload; None when the pick was given, not searched."""
+    return None if value is None else round(value, 4)
 
 
 def _evaluate_held_out(
@@ -234,6 +250,7 @@ def _evaluate_held_out(
             e1, e2, e3, picks_dict, cache_by_side_held,
             offsets_by_dof, scales_by_dof=scales_by_dof,
             weights_by_dof=weights_by_dof,
+            axes_by_side={side: axes_per_side[side] for side in sides if side in axes_per_side},
         )
         joint_block: dict = {}
         for (side, dof_name), cell in per_dof.items():
@@ -264,6 +281,7 @@ def _held_out_production_metrics(
     offsets_by_dof: dict[str, float],
     scales_by_dof: dict[str, float] | None = None,
     weights_by_dof: dict[str, tuple[float, float, float]] | None = None,
+    axes_by_side: dict[str, list[list[float]]] | None = None,
 ) -> dict[tuple[str, str], dict]:
     """Production-side r, RMSE, bias per (side, DOF) on the held-out cache.
 
@@ -282,6 +300,8 @@ def _held_out_production_metrics(
     # (sum_residual, sum_sq_residual, n_samples) per trial
 
     for side, trials in cache_by_side.items():
+        if axes_by_side and side in axes_by_side:
+            e1, e2, e3 = (np.asarray(a, dtype=float) for a in axes_by_side[side])
         for frames, mats, gt_dofs, lag in trials:
             finite = ~np.isnan(mats).any(axis=(1, 2))
             dets = np.full(len(mats), np.nan)
@@ -418,7 +438,7 @@ def _picks_to_payload(
                         "sign": fields["sign"],
                         "offset": offset,
                         "informational": False,
-                        "fit_r": round(fields["mean_r"], 4),
+                        "fit_r": _rounded_r(fields["mean_r"]),
                     }
                     if scale != 1.0:
                         dof_entry["scale"] = round(scale, 6)
@@ -438,7 +458,7 @@ def _picks_to_payload(
                         "source": "com_yaw",
                     }
                     if fields:
-                        entry["fit_r"] = round(fields["mean_r"], 4)
+                        entry["fit_r"] = _rounded_r(fields["mean_r"])
                     if scale != 1.0:
                         entry["scale"] = round(scale, 6)
                     dofs.append(entry)

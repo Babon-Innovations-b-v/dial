@@ -4,7 +4,7 @@ Usage:
     dial list-calibrations
     dial extract         <input.npz>     [--calibration NAME | --mapping PATH]
     dial reference      <job.json> --subject N --sequence ID --out GT.csv
-    dial isb-table       <soma_template.npz> --out soma_isb_joints.json
+    dial isb-table       <soma_template.npz> --osim <lab_model.osim> --out soma_isb_joints.json
     dial from-soma      <soma.npz> --out DIR/SubjectN/SEQ_CamK.npz [--rate 30]
     dial build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
                                 --gt-csv-dir PATH --bundle-out PATH
@@ -67,12 +67,22 @@ def _calibrate(argv: list[str]) -> int:
                              "score them after the fit with the fitted axes.")
     parser.add_argument("--output", type=Path, default=Path("calibration.json"),
                         help="output JSON path for the fitted calibration.")
+    parser.add_argument("--fixed-rest", type=Path, default=None,
+                        help="a trial .npz whose rest_global_rots is the bodies' rest: read Phases 1-2 and the "
+                             "offsets from the SOMA -> lab model table (dial.calibrate.fixed) and fit only the "
+                             "weights.")
     args = parser.parse_args(argv)
+    import numpy as np
     from dial.validation.bundle import Bundle
     from dial.calibrate import calibrate
+    from dial.calibrate.fixed import fixed_calibration
     bundle = Bundle.open(args.bundle)
+    fixed = None
+    if args.fixed_rest is not None:
+        with np.load(args.fixed_rest) as trial:
+            fixed = fixed_calibration([str(name) for name in trial["joint_names"]], trial["rest_global_rots"])
     payload = calibrate(bundle, cohort=args.cohort,
-                        held_out_subject=args.held_out)
+                        held_out_subject=args.held_out, fixed=fixed)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2))
     print(f"[calibrate] {len(payload['joints'])} joints, "
@@ -168,16 +178,19 @@ def _isb_table(argv: list[str]) -> int:
     parser.add_argument("template", type=Path,
                         help="SOMA's template body: names, bind (joints x 4 x 4), points and faces (LOD low) at its "
                              "bind.")
+    parser.add_argument("--osim", type=Path, required=True,
+                        help="the lab reference's OpenSim model (LaiUhlrich2022.osim for OpenCap LabValidation); "
+                             "each joint's rotation chain is copied from it.")
     parser.add_argument("--out", type=Path, required=True,
                         help="the lookup table JSON (src/dial/reference/soma_isb_joints.json).")
     parser.add_argument("--source", default="", help="where the template came from, written into the table.")
     args = parser.parse_args(argv)
     import numpy as np
-    from dial.reference import table_from_turns, turns
+    from dial.reference import lab_model, table_from_turns, turns
     with np.load(args.template) as template:
         found = turns([str(name) for name in template["names"]], template["bind"], template["points"],
                       template["faces"])
-    args.out.write_text(json.dumps(table_from_turns(found, args.source), indent=1))
+    args.out.write_text(json.dumps(table_from_turns(found, lab_model(args.osim), args.source), indent=1))
     print(f"[isb-table] {len(found)} ISB frames -> {args.out}")
     return 0
 

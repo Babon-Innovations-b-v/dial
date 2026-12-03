@@ -98,15 +98,20 @@ The clip is in MOTOR's job format (job.json, its person's `segments` and a
 segments' rotations are read, through one fixed lookup table,
 `src/dial/reference/soma_isb_joints.json`: for every joint it names the SOMA
 parent and child, the fixed turn from each one's frame to its ISB anatomical
-frame (Wu et al. 2002, 2005), and which Z-X-Y component of child against
-parent is which clinical angle, with its sign. SOMA is one rig (its joint
-frames at bind agree across bodies within 0.02 degrees) and ISB one
-convention, so the table is the same for every body. It was determined once
-from SOMA's template body, from bony landmarks on its skin (MOTOR's landmark
-set, `src/dial/reference/soma_landmarks.json`) and its joint centres:
+frame (Wu et al. 2002, 2005), which stands for the lab model's body frame,
+and the lab model's own rotation chain for that joint, copied from its
+`.osim` (LaiUhlrich2022, the OpenCap LabValidation model): the Z-X-Y
+sequence of the pelvis, lumbar, hips and shoulders with the model's signs,
+the knee's flexion with its coupled rotations, the ankle and subtalar hinges,
+the elbow hinge. Each angle is the model coordinate that makes the chain
+equal child against parent. SOMA is one rig (its joint frames at bind agree
+across bodies within 0.02 degrees) and the lab model one model, so the table
+is the same for every body. It was determined once from SOMA's template
+body, from bony landmarks on its skin (MOTOR's landmark set,
+`src/dial/reference/soma_landmarks.json`) and its joint centres:
 
 ```bash
-dial isb-table soma_template.npz --out src/dial/reference/soma_isb_joints.json
+dial isb-table soma_template.npz --osim LaiUhlrich2022.osim --out src/dial/reference/soma_isb_joints.json
 ``` Film each clip (SCORE's
 `tools/casevideo` films it as a 30 Hz phone video from three cameras), run
 the body model on the video (Step 2) and start the sequence id with its
@@ -119,15 +124,19 @@ time:
 dial from-soma gemx/squat_g07_side/soma.npz --rate 30 --out trials/Subject107/squat_g07_Cam2.npz
 ```
 
-Its `rest_global_rots` is SOMA's zero pose (`src/dial/sources/soma_zero_pose_rest.json`),
-the rest production subtracts, so the fitted table reads the same matrices
-as production's GEM-X runs.
+Its `rest_global_rots` is the recording's own rest, the `rest` its soma.npz
+carries (the person posed with every rotation zero, the rest production
+subtracts); an older soma.npz without one falls back to SOMA's template zero
+pose (`src/dial/sources/soma_zero_pose_rest.json`). `build-bundle` turns each
+trial into `R_motion` with the extraction's own step 1, so the calibration
+decodes the same matrices `dial extract` does.
 
-The anatomical frames do not sit exactly where OpenSim's model frames do,
-so against LabValidation each channel keeps a constant offset (measured on
-GEM-X, before any fit: hip and knee flexion r 0.98 to 0.99, offsets of a few
-degrees). Keep LabValidation as the held-out check and read that offset as
-part of what it reports.
+Because the table says how SOMA's segments give the lab model's angles,
+`dial calibrate --fixed-rest <trial.npz>` reads Phase 1 (which channel, which
+sign) and Phase 2 (the axes: the parent's ISB axes in its SOMA frame) from it
+instead of searching, takes each offset as the lab angles of that trial's
+rest, and fits only Phase 3's weights (`src/dial/calibrate/fixed.py`).
+Keep LabValidation as the held-out check.
 
 ## Step 2 — Run your body model
 

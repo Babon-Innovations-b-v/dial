@@ -45,6 +45,7 @@ def _phase3_linear_fit(
     refined_picks: dict,
     axes_per_side: dict[str, list[list[float]]],
     joint_cache: dict[str, list[tuple]],
+    fixed_offsets: dict[tuple[str, str], float] | None = None,
 ) -> tuple[
     dict[tuple[str, str], float],
     dict[tuple[str, str], float],
@@ -68,7 +69,11 @@ def _phase3_linear_fit(
         scale_by_base_dof:    legacy scalar form (= |weights @ dom_idx|)
                               kept for the calibration-table audit trail
                               and human-readable Appendix A.
-        offset_by_base_dof:   the free-fit intercept δ.
+        offset_by_base_dof:   the free-fit intercept δ, or the given one.
+
+    `fixed_offsets` ({(base, dof): δ}, `dial.calibrate.fixed`): δ is not fitted
+    but given, and only the weights are fit, to `gt - δ` with no intercept.
+    Each side is decoded on its own side's axes.
         weights_by_base_dof:  3-tuple (w0, w1, w2) — the primary calibration.
     """
     print("[calibrate] Phase 3: per-DOF joint matrix-form fit "
@@ -87,6 +92,7 @@ def _phase3_linear_fit(
         # c3vec is the full decode triple with the per-side sign folded in.
         pooled: dict[str, list[tuple[np.ndarray, np.ndarray]]] = defaultdict(list)
         for side in sides:
+            e1, e2, e3 = (np.asarray(a, dtype=float) for a in axes_per_side.get(side, axes_list))
             for frames, mats, gt_dofs, lag in joint_cache.get(side, []):
                 finite = ~np.isnan(mats).any(axis=(1, 2))
                 dets = np.full(len(mats), np.nan)
@@ -138,11 +144,15 @@ def _phase3_linear_fit(
             # The penalty pins ‖weights‖ to ~1-2 with no accuracy cost (the big
             # weights bought <0.05° held-out), so deep bends plateau instead of
             # exploding. λ=1e5 tuned on the pooled per-DOF frame counts..
-            X = np.column_stack([xs, np.ones(n_pts)])           # (N, 4)
-            reg = np.diag([_RIDGE_LAMBDA, _RIDGE_LAMBDA, _RIDGE_LAMBDA, 0.0])
-            beta = np.linalg.solve(X.T @ X + reg, X.T @ ys)
+            if fixed_offsets is not None and (base, dof_name) in fixed_offsets:
+                offset = float(fixed_offsets[(base, dof_name)])
+                beta = np.linalg.solve(xs.T @ xs + _RIDGE_LAMBDA * np.eye(3), xs.T @ (ys - offset))
+            else:
+                X = np.column_stack([xs, np.ones(n_pts)])           # (N, 4)
+                reg = np.diag([_RIDGE_LAMBDA, _RIDGE_LAMBDA, _RIDGE_LAMBDA, 0.0])
+                beta = np.linalg.solve(X.T @ X + reg, X.T @ ys)
+                offset = float(beta[3])
             weights = (float(beta[0]), float(beta[1]), float(beta[2]))
-            offset = float(beta[3])
             # Sanity bound on weights norm.
             w_norm = float(np.linalg.norm(weights))
             if not (0.1 < w_norm < 10.0):

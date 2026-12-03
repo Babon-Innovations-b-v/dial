@@ -1,6 +1,6 @@
 {
- "source": "SOMA-X 0.3.3's template body (identity and scale zero, LOD low, via MOTOR's examples.soma_template), 2026-12-03. SOMA's joint frames at bind are the same on every body (within 0.02 degrees over SCORE level 1's 41 bodies), so this one table converts any SOMA body; a body's own landmarks would turn its frames by a median 1 to 2.5 degrees (thorax up to 7).",
- "rule": "R_joint = (R_parent @ parent_turn).T @ (R_child @ child_turn); angle = sign * intrinsic ZXY(R_joint)[component], degrees",
+ "source": "SOMA-X 0.3.3's template body (identity and scale zero, LOD low, via MOTOR's examples.soma_template), 2026-12-03. SOMA's joint frames at bind are the same on every body (within 0.02 degrees over SCORE level 1's 41 bodies), so this one table converts any SOMA body; a body's own landmarks would turn its frames by a median 1 to 2.5 degrees (thorax up to 7). Joint chains copied from LaiUhlrich2022.osim, the OpenCap LabValidation model.",
+ "rule": "R_joint = (R_parent @ parent_turn).T @ (R_child @ child_turn) = product of Rot(axis, polyval(polynomial, q)) over the chain in order (body-fixed, radians); each dof is the coordinate q that solves it, in degrees",
  "pelvis": {
   "segment": "Hips",
   "turn": [
@@ -20,7 +20,50 @@
     -0.999999872
    ]
   ],
-  "dofs": "flexion = pelvis_tilt, adduction = pelvis_list against the world's vertical; rotation against the direction of travel"
+  "chain": [
+   {
+    "axis": [
+     0.0,
+     0.0,
+     1.0
+    ],
+    "coordinate": "pelvis_tilt",
+    "polynomial": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "axis": [
+     1.0,
+     0.0,
+     0.0
+    ],
+    "coordinate": "pelvis_list",
+    "polynomial": [
+     1.0,
+     0.0
+    ]
+   },
+   {
+    "axis": [
+     0.0,
+     1.0,
+     0.0
+    ],
+    "coordinate": "pelvis_rotation",
+    "polynomial": [
+     1.0,
+     0.0
+    ]
+   }
+  ],
+  "dofs": {
+   "flexion": "pelvis_tilt",
+   "adduction": "pelvis_list",
+   "rotation": "pelvis_rotation"
+  },
+  "ground": "the world's vertical, turned about it to the direction of travel"
  },
  "joints": {
   "trunk": {
@@ -60,19 +103,48 @@
      -0.99999892
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coordinate": "lumbar_extension",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coordinate": "lumbar_bending",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coordinate": "lumbar_rotation",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     1
-    ],
-    "rotation": [
-     2,
-     1
-    ]
+    "flexion": "lumbar_extension",
+    "adduction": "lumbar_bending",
+    "rotation": "lumbar_rotation"
    }
   },
   "hip_R": {
@@ -112,19 +184,48 @@
      -0.993173581
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coordinate": "hip_flexion_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coordinate": "hip_adduction_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coordinate": "hip_rotation_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     1
-    ],
-    "rotation": [
-     2,
-     1
-    ]
+    "flexion": "hip_flexion_r",
+    "adduction": "hip_adduction_r",
+    "rotation": "hip_rotation_r"
    }
   },
   "hip_L": {
@@ -164,19 +265,48 @@
      -0.993188585
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coordinate": "hip_flexion_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coordinate": "hip_adduction_l",
+     "polynomial": [
+      -1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coordinate": "hip_rotation_l",
+     "polynomial": [
+      -1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     -1
-    ],
-    "rotation": [
-     2,
-     -1
-    ]
+    "flexion": "hip_flexion_l",
+    "adduction": "hip_adduction_l",
+    "rotation": "hip_rotation_l"
    }
   },
   "knee_R": {
@@ -216,11 +346,51 @@
      -0.949079545
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      -4.57e-07,
+      -0.070710969,
+      -0.997496847
+     ],
+     "coordinate": "knee_angle_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.992245429,
+      0.123982885,
+      -0.008789404
+     ],
+     "coordinate": "knee_angle_r",
+     "polynomial": [
+      0.010832094539863,
+      -0.025218325501241,
+      -0.032847810398852,
+      0.079100011967027,
+      -1.473252350900463e-08
+     ]
+    },
+    {
+     "axis": [
+      -0.124294045,
+      0.98976169,
+      -0.070162579
+     ],
+     "coordinate": "knee_angle_r",
+     "polynomial": [
+      0.025165762727423,
+      -0.16948005139054,
+      0.369499348688249,
+      -4.430358308836305e-08
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     -1
-    ]
+    "flexion": "knee_angle_r"
    }
   },
   "knee_L": {
@@ -260,11 +430,51 @@
      -0.949054443
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      4.57e-07,
+      0.070710969,
+      -0.997496847
+     ],
+     "coordinate": "knee_angle_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      -0.992245429,
+      -0.123982885,
+      -0.008789404
+     ],
+     "coordinate": "knee_angle_l",
+     "polynomial": [
+      0.010832094539863,
+      -0.025218325501241,
+      -0.032847810398852,
+      0.079100011967027,
+      -1.473252350900463e-08
+     ]
+    },
+    {
+     "axis": [
+      -0.124294045,
+      0.98976169,
+      0.070162579
+     ],
+     "coordinate": "knee_angle_l",
+     "polynomial": [
+      -0.025165762727423,
+      0.16948005139054,
+      -0.369499348688249,
+      4.430358308836305e-08
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     -1
-    ]
+    "flexion": "knee_angle_l"
    }
   },
   "ankle_R": {
@@ -304,15 +514,35 @@
      -0.980795274
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      -0.105014021,
+      -0.174021836,
+      0.979126374
+     ],
+     "coordinate": "ankle_angle_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.787179996,
+      0.604747198,
+      -0.120948253
+     ],
+     "coordinate": "subtalar_angle_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     1
-    ]
+    "flexion": "ankle_angle_r",
+    "adduction": "subtalar_angle_r"
    }
   },
   "ankle_L": {
@@ -352,15 +582,35 @@
      -0.980794848
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.105014021,
+      0.174021836,
+      0.979126374
+     ],
+     "coordinate": "ankle_angle_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      -0.787179996,
+      -0.604747198,
+      -0.120948253
+     ],
+     "coordinate": "subtalar_angle_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     -1
-    ]
+    "flexion": "ankle_angle_l",
+    "adduction": "subtalar_angle_l"
    }
   },
   "shoulder_R": {
@@ -400,19 +650,48 @@
      0.99985761
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coordinate": "arm_flex_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "coordinate": "arm_add_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "coordinate": "arm_rot_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     1
-    ],
-    "rotation": [
-     2,
-     1
-    ]
+    "flexion": "arm_flex_r",
+    "adduction": "arm_add_r",
+    "rotation": "arm_rot_r"
    }
   },
   "shoulder_L": {
@@ -452,19 +731,48 @@
      0.999856774
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "coordinate": "arm_flex_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ],
+     "coordinate": "arm_add_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    },
+    {
+     "axis": [
+      0.0,
+      -1.0,
+      0.0
+     ],
+     "coordinate": "arm_rot_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ],
-    "adduction": [
-     1,
-     -1
-    ],
-    "rotation": [
-     2,
-     -1
-    ]
+    "flexion": "arm_flex_l",
+    "adduction": "arm_add_l",
+    "rotation": "arm_rot_l"
    }
   },
   "elbow_R": {
@@ -504,11 +812,22 @@
      0.039641544
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      0.22604727,
+      0.022268989,
+      0.973861758
+     ],
+     "coordinate": "elbow_flex_r",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ]
+    "flexion": "elbow_flex_r"
    }
   },
   "elbow_L": {
@@ -548,11 +867,22 @@
      0.037917817
     ]
    ],
+   "chain": [
+    {
+     "axis": [
+      -0.22604727,
+      -0.022268989,
+      0.973861758
+     ],
+     "coordinate": "elbow_flex_l",
+     "polynomial": [
+      1.0,
+      0.0
+     ]
+    }
+   ],
    "dofs": {
-    "flexion": [
-     0,
-     1
-    ]
+    "flexion": "elbow_flex_l"
    }
   }
  }

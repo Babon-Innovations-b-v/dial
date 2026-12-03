@@ -1,9 +1,10 @@
 """A SOMA body from GEM-X (SCORE's `tools/labval/on_gemx.py` soma.npz) -> the per-trial .npz `build-bundle` reads.
 
 soma.npz holds `names` (SOMA's 78 public joints, its virtual Root first), `world` (frames x 78 x 4 x 4, GEM-X's world
-frame, y up) and `start` (the clip's start in the video, s) at GEM-X's 30 Hz. The trial file takes every joint's world
-rotation as `global_rots` and, as `rest_global_rots`, the rest production subtracts: SOMA posed with every rotation
-zero (`soma_zero_pose_rest.json`), so a table fitted here reads the same matrices as production's GEM-X runs.
+frame, y up), `start` (the clip's start in the video, s) at GEM-X's 30 Hz, and `rest` (78 x 4 x 4: this person posed with
+every rotation and the translation zero, the rest production subtracts). The trial file takes every joint's world
+rotation as `global_rots` and the recording's own rest as `rest_global_rots`. A soma.npz written before `rest` was
+saved falls back to SOMA's zero pose of the template body (`soma_zero_pose_rest.json`), and says so.
 """
 from __future__ import annotations
 
@@ -29,8 +30,13 @@ def trial_from_soma(soma_path: str | Path, out_path: str | Path, rate: float = G
         names = [str(name) for name in soma["names"]]
         world = np.asarray(soma["world"], float)
         start = float(soma["start"]) if "start" in soma.files else 0.0
+        own_rest = np.asarray(soma["rest"], float)[:, :3, :3] if "rest" in soma.files else None
     if names != rest_names:
         raise ValueError(f"{soma_path}: its joints are not SOMA's 78 public joints in the rest table's order")
+    if own_rest is None:
+        print(f"[from-soma] {soma_path}: no rest of its own, using SOMA's template zero pose", flush=True)
+    else:
+        rest = own_rest
     times = start + np.arange(len(world)) / GEMX_FPS
     frame_idx = np.rint(times * rate).astype(int)
     out_path = Path(out_path)
