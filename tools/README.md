@@ -13,6 +13,7 @@ files.
 | `test_e2e/`         | `test_e2e.py`         | One-video smoke test — video → GEM-X → `dial extract` → diff vs `expected/*.csv`, which ships empty: generate once with `--regenerate-expected`. The authoritative accuracy check is the cohort-level `dial validate`, not this. | **CUDA GPU** |
 | `test_reference/`   | `test_reference.py`   | CPU test that `dial reference` reads the ISB joint angle a body was moved through, with the clinical sign, for every joint and DOF. | CPU |
 | `test_from_soma/`   | `test_from_soma.py`   | CPU test that `dial from-soma` turns a GEM-X SOMA body into the trial file `build-bundle` reads, rotations unchanged and frames on the reference's clock. | CPU |
+| `test_fixed/`       | `test_fixed.py`       | CPU test that the table-read calibration (`dial calibrate --fixed-rest`) reads back the lab coordinates a SOMA body was posed at, with no offset and no fit. | CPU |
 | `test_validation/`  | `test_validate.py`    | Fast CPU regression test that `dial validate` runs end-to-end on a small bundle and returns the expected table shape. | CPU |
 | `matched_envelope/` | `matched_envelope.py` | Render the paper's main-text Figure 1 (15-DOF non-jumping matched-envelope waveforms, Cam1, `soma_gemx_v14`) from a validation bundle. | CPU |
 
