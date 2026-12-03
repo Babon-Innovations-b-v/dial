@@ -4,7 +4,7 @@ This walkthrough reproduces every numeric result and figure in the
 paper from a local clone of this repository, by going to the original
 source: download the OpenCap LabValidation dataset from simtk.org,
 run the GEM-X body model on the videos, build a local data bundle,
-then run the Movalytics validation pipeline.
+then run the DIAL validation pipeline.
 
 We don't host pre-processed data. The honest end-to-end flow needs
 real compute: a CUDA GPU to run GEM-X, ~50 GB of disk for the OpenCap
@@ -16,12 +16,12 @@ clinical angles, see the main README — no GPU required there.
 
 | Artifact | Output of |
 |---|---|
-| **Table 1** — per-DOF held-out MAE_raw / MAE_centred / r (matched envelope: Cam1, non-jumping) | `movalytics validate` |
-| **Table 2** — per-DOF × per-activity MAE / RMSE / r (all 5 cameras pooled) | `movalytics validate` (same run) |
-| **Appendix A** — calibration table                              | `movalytics calibrate` (whole-cohort fit) |
-| **Appendix B** — per-DOF cycle-aligned waveform figures         | `movalytics waveforms` |
+| **Table 1** — per-DOF held-out MAE_raw / MAE_centred / r (matched envelope: Cam1, non-jumping) | `dial validate` |
+| **Table 2** — per-DOF × per-activity MAE / RMSE / r (all 5 cameras pooled) | `dial validate` (same run) |
+| **Appendix A** — calibration table                              | `dial calibrate` (whole-cohort fit) |
+| **Appendix B** — per-DOF cycle-aligned waveform figures         | `dial waveforms` |
 
-A single `movalytics validate` run emits **both** tables from one pass: Table 1
+A single `dial validate` run emits **both** tables from one pass: Table 1
 is the Cam1 + non-jumping slice, Table 2 the all-camera per-activity breakdown.
 Both use the same pooled-flexion per-trial lag, so the matched cells reconcile
 with the 4.50° headline. Pearson r is flagged unreliable (daggered, greyed in
@@ -35,9 +35,9 @@ the paper) wherever a channel's ground-truth range of motion is below 15°.
 | 2. Download GEM-X weights         | network | ~12 GB | 10 min – 1 h |
 | 3. Run GEM-X on videos            | **CUDA GPU** | ~5 GB (rotations) | 4–12 h on a single L4 |
 | 4. Build the bundle               | CPU       | ~300 MB | 10 min |
-| 5. LOSO (`movalytics loso`)        | CPU (8 cores) | a few MB | 30–60 min |
-| 6. Validate (`movalytics validate`)| CPU       | a few KB | 5–10 min |
-| 7. Waveforms (`movalytics waveforms`)| CPU     | ~20 MB (PNGs) | 5–10 min |
+| 5. LOSO (`dial loso`)        | CPU (8 cores) | a few MB | 30–60 min |
+| 6. Validate (`dial validate`)| CPU       | a few KB | 5–10 min |
+| 7. Waveforms (`dial waveforms`)| CPU     | ~20 MB (PNGs) | 5–10 min |
 
 **Total**: ~50 GB peak disk, GPU + CPU time on the order of half a
 day if you've never run the pipeline before, faster on subsequent
@@ -135,7 +135,7 @@ with arrays `frame_idx`, `joint_names`, `global_rots` (the per-frame
 `(J, 3, 3)` world-frame rotation matrix tensor), and `rest_global_rots`
 (identity `(J, 3, 3)` matrices that match the world-frame fitting
 convention `soma_gemx_v14` uses). The same `.npz` feeds both
-`movalytics extract` and `movalytics build-bundle`.
+`dial extract` and `dial build-bundle`.
 
 **Hardware**: NVIDIA GPU with ≥ 12 GB VRAM (L4, A10G, RTX 3080+,
 A100). No multi-GPU support; parallelism is per-process.
@@ -157,7 +157,7 @@ paper.
 ## Step 4 — Build the validation bundle
 
 Convert OpenCap's `.mot` IK results into the canonical GT CSV schema
-([`calibrate.md`](calibrate.md)) first — Movalytics doesn't parse
+([`calibrate.md`](calibrate.md)) first — DIAL doesn't parse
 OpenSim. A short pandas-based converter is enough; one CSV per
 `(subject, sequence)` with columns `subject_id, sequence_id,
 frame_idx, joint, dof, value_deg`. Drop them in a directory.
@@ -165,7 +165,7 @@ frame_idx, joint, dof, value_deg`. Drop them in a directory.
 Then run:
 
 ```bash
-movalytics build-bundle \
+dial build-bundle \
     --gemx-output ./gemx_output \
     --gt-csv-dir  ./opencap_gt_csvs \
     --bundle-out  ./validation_data
@@ -190,7 +190,7 @@ One calibration per held-out subject (9 folds), aggregated into a
 single report.
 
 ```bash
-movalytics loso ./validation_data --output loso_report.json
+dial loso ./validation_data --output loso_report.json
 ```
 
 Per fold the orchestrator:
@@ -228,7 +228,7 @@ Output structure:
 }
 ```
 
-`folds.<subject>` is what `movalytics validate` reads next;
+`folds.<subject>` is what `dial validate` reads next;
 `loso_summary` is informational.
 
 ## Step 6 — Reproduce Tables 1 and 2
@@ -241,7 +241,7 @@ One `validate` run emits both tables from a single pass over all cameras:
 - **Table 2** — all five cameras pooled, broken out per activity.
 
 ```bash
-movalytics validate ./validation_data loso_report.json \
+dial validate ./validation_data loso_report.json \
     --output validation_tables.json
 ```
 
@@ -275,7 +275,7 @@ note in Step 3.
 ## Step 7 — Reproduce Appendix B (per-DOF waveform figures)
 
 ```bash
-movalytics waveforms ./validation_data \
+dial waveforms ./validation_data \
     --camera Cam1 \
     --output-dir waveforms/
 ```
@@ -303,7 +303,7 @@ The bundled `calibrations/soma_gemx_v14.json` is the production table from
 the paper, fit on the full cohort. To re-fit:
 
 ```bash
-movalytics calibrate ./validation_data --output my_calibration.json
+dial calibrate ./validation_data --output my_calibration.json
 ```
 
 Without `--held-out`, this fits on all nine subjects and is the
@@ -329,11 +329,11 @@ bundle reader.
 To validate a different estimator (SMPL-X, MHR, Anny, your own…) on
 the OpenCap cohort, replace Step 3 with your estimator's inference
 pipeline. Its output must be convertible to the rotation-matrix
-format `movalytics build-bundle` expects (`gemx_output/Subject{N}/
+format `dial build-bundle` expects (`gemx_output/Subject{N}/
 {sequence}_{Cam}.npz` with `frame_idx`, `joint_names`, `global_rots`
 `(T, J, 3, 3)`, and `rest_global_rots` `(J, 3, 3)`). Then run Steps
 4 onward as
-above with `movalytics calibrate` to produce a new calibration JSON. See
+above with `dial calibrate` to produce a new calibration JSON. See
 [`calibrate.md`](calibrate.md) for the calibration workflow.
 
 ## SAM 3D Body / MHR (paper Appendix C)
@@ -356,12 +356,12 @@ it and reproduce:
 
 ```bash
 python tools/fetch_bundle/fetch_bundle.py --out ./appendix_c_bundle
-movalytics loso     ./appendix_c_bundle --output loso_c.json
-movalytics validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
+dial loso     ./appendix_c_bundle --output loso_c.json
+dial validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
 ```
 
 This reproduces the Appendix C SAM 3D Body / MHR headline: matched-15
 **MAE 4.66° / cMAE 3.46° / r 0.615** (subject-bootstrap 95% CI 4.37–5.19°),
 statistically indistinguishable from GEM-X's 4.50°. The GEM-X block reproduces
-the same way from its own bundle; both use `movalytics validate` on a bundle,
+the same way from its own bundle; both use `dial validate` on a bundle,
 so no GPU or body model is needed for this step.

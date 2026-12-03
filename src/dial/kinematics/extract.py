@@ -25,12 +25,12 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.transform import Rotation
 
-from movalytics.kinematics.decompose import decompose_custom_axes, decompose_swing_twist
-from movalytics.kinematics.pelvis import pelvis_transverse_rotation_from_yaw
-from movalytics.kinematics.rotations import project_so3, safe_rot_inv
-from movalytics.mapping import JointMapping, Mapping, load_mapping
-from movalytics.calibrations import load_calibration
-from movalytics.signals.filter import lowpass
+from dial.kinematics.decompose import decompose_custom_axes, decompose_swing_twist
+from dial.kinematics.pelvis import pelvis_transverse_rotation_from_yaw
+from dial.kinematics.rotations import project_so3, safe_rot_inv
+from dial.mapping import JointMapping, Mapping, load_mapping
+from dial.calibrations import load_calibration
+from dial.signals.filter import lowpass
 
 
 # Joint hierarchy: (joint_name, parent_segment, child_segment).

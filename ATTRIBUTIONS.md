@@ -8,7 +8,7 @@ with third-party components. Each retains its original licence.
 Released under the **Babon Noncommercial Research License 1.0** (see
 `LICENSE`):
 
-- `src/movalytics/` — Calibration, extraction, validation pipeline.
+- `src/dial/` — Calibration, extraction, validation pipeline.
 - `calibrations/` — The two calibration tables from the paper:
   `soma_gemx_v14` (SOMA skeleton with the GEM-X estimator, paper
   Appendix A) and `mhr_sam3dbody_v1` (MHR skeleton with the SAM 3D Body
@@ -62,7 +62,7 @@ Licence: **SAM License** (Meta Platforms, dated 19 November 2025).
 
 Required attribution, per that licence:
 
-> Movalytics uses SAM 3D Body by Meta Platforms, licensed under the SAM License.
+> DIAL uses SAM 3D Body by Meta Platforms, licensed under the SAM License.
 
 ### Fast-SAM-3D-Body (real-time C++ engine)
 

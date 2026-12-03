@@ -23,8 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
-from movalytics.calibrate import CalibrationError, calibrate
-from movalytics.validation.bundle import Bundle
+from dial.calibrate import CalibrationError, calibrate
+from dial.validation.bundle import Bundle
 
 
 def _run_one_fold(bundle_root: str, subject: int,
@@ -196,7 +196,7 @@ def _print_summary(report: dict) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics.loso")
+    parser = argparse.ArgumentParser(prog="dial.loso")
     parser.add_argument("bundle", type=Path,
                         help="path to the local validation bundle "
                              "(see docs/calibrate.md)")

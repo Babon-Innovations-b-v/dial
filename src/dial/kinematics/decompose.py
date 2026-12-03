@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from movalytics.kinematics.rotations import (
+from dial.kinematics.rotations import (
     rodrigues,
     signed_angle_about_axis,
     twist_about_axis,

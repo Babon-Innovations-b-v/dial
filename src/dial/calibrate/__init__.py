@@ -32,12 +32,12 @@ Public surface:
 
 - `calibrate(bundle, cohort=None, held_out_subject=None)`
   — full three-phase fit. Returns a JSON-ready payload (schema in
-  `movalytics.mapping`). When `held_out_subject` is set, that subject's
+  `dial.mapping`). When `held_out_subject` is set, that subject's
   trials are excluded from the fit and scored after the fact against
   the fitted mapping (the LOSO per-fold primitive). Phase 3's offset δ
   is the free-fit intercept, uniform for every joint.
 - `CalibrationError` — raised when no data can be loaded.
 """
-from movalytics.calibrate.core import CalibrationError, calibrate
+from dial.calibrate.core import CalibrationError, calibrate
 
 __all__ = ["CalibrationError", "calibrate"]

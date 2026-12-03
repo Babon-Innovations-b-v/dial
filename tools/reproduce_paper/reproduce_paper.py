@@ -12,7 +12,7 @@ Required inputs from the user:
                      OpenCap LabValidation cohort is the canonical
                      example; see its module docstring).
 - `--gt-csv-dir`   — reference angles already converted to the canonical
-                     CSV schema (see `docs/calibrate.md`). Movalytics does
+                     CSV schema (see `docs/calibrate.md`). DIAL does
                      not parse OpenSim `.mot`; that conversion is upstream.
 
 Steps:
@@ -101,7 +101,7 @@ def _step_build_bundle(gemx_output: Path, gt_csv_dir: Path,
     if (bundle / "rotations.parquet").exists():
         print(f"[reproduce] bundle already present at {bundle}; skipping")
         return
-    from movalytics.validation.bundle_build import build_bundle
+    from dial.validation.bundle_build import build_bundle
     print(f"[reproduce] building bundle → {bundle}")
     build_bundle(
         gemx_output=gemx_output,
@@ -116,16 +116,16 @@ def _step_loso(bundle: Path, loso_report: Path) -> None:
         print(f"[reproduce] LOSO report already present at {loso_report}; "
               f"skipping")
         return
-    from movalytics.validation.bundle import Bundle
-    from movalytics.validation.loso import run as run_loso
+    from dial.validation.bundle import Bundle
+    from dial.validation.loso import run as run_loso
     print(f"[reproduce] LOSO orchestrator → {loso_report}")
     run_loso(Bundle.open(bundle), cohort=None, output_path=loso_report)
 
 
 def _step_validate(bundle: Path, loso_report: Path, output: Path,
                    matched_camera: str) -> None:
-    from movalytics.validation.bundle import Bundle
-    from movalytics.validation.validate import _print_tables, validate
+    from dial.validation.bundle import Bundle
+    from dial.validation.validate import _print_tables, validate
     print(f"[reproduce] validate → {output}")
     result = validate(
         Bundle.open(bundle),
@@ -138,9 +138,9 @@ def _step_validate(bundle: Path, loso_report: Path, output: Path,
 
 
 def _step_waveforms(bundle: Path, output_dir: Path, camera: str) -> None:
-    from movalytics.validation.bundle import Bundle
-    from movalytics.calibrations import load_calibration
-    from movalytics.validation.waveforms import generate_figures
+    from dial.validation.bundle import Bundle
+    from dial.calibrations import load_calibration
+    from dial.validation.waveforms import generate_figures
     print(f"[reproduce] waveforms → {output_dir}")
     generate_figures(
         Bundle.open(bundle),
@@ -151,13 +151,13 @@ def _step_waveforms(bundle: Path, output_dir: Path, camera: str) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics reproduce-paper")
+    parser = argparse.ArgumentParser(prog="dial reproduce-paper")
     parser.add_argument("--opencap-root", type=Path, required=True,
                         help="OpenCap LabValidation root (videos).")
     parser.add_argument("--gt-csv-dir", type=Path, required=True,
                         help="reference angles in the canonical CSV schema "
                              "(see docs/calibrate.md). One CSV per trial; "
-                             "Movalytics does not parse OpenSim .mot.")
+                             "DIAL does not parse OpenSim .mot.")
     parser.add_argument("--workdir", type=Path, default=Path("./_reproduce"),
                         help="staging directory for GEM-X outputs, the "
                              "bundle, the LOSO report, and the artefacts. "

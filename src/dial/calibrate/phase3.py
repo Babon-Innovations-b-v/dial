@@ -31,9 +31,9 @@ from collections import defaultdict
 
 import numpy as np
 
-from movalytics.calibrate.lag import apply_lag
+from dial.calibrate.lag import apply_lag
 # swing-twist replaces Cardan as the one decomposition for every joint.
-from movalytics.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
 
 # Ridge strength for the per-DOF weight fit. Bounds the ill-conditioned
 # hinge weights (collinear 1-DOF channels) so deep bends extrapolate instead of

@@ -1,13 +1,13 @@
 """Render the single 15-DOF non-jumping matched-envelope waveform figure.
 
-Reuses movalytics' own extraction, lag-fit, cycle detection, time-normalisation,
+Reuses dial' own extraction, lag-fit, cycle detection, time-normalisation,
 and pooled metrics (so it stays paper-consistent), but pools the three
 non-jumping activities (walking, squats, sit-to-stand) into one figure over the
 15 OpenCap-comparable DOFs (OPENCAP_15), Cam1, with soma_gemx_v14.
 
 Reproduces the paper's main-text Figure 1 (the matched-envelope headline). Get a
 GEM-X validation bundle first (`python tools/fetch_bundle/fetch_bundle.py`, or
-build one with `movalytics build-bundle`; see docs/reproduce_paper.md), then
+build one with `dial build-bundle`; see docs/reproduce_paper.md), then
 render locally:
 
 Usage:
@@ -23,13 +23,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 
-from movalytics.validation.bundle import Bundle, activity_for
-from movalytics.validation.waveforms import (
+from dial.validation.bundle import Bundle, activity_for
+from dial.validation.waveforms import (
     _extract_trial_signals, detect_cycle_boundaries, time_normalize,
     pool_metrics, shift_signal, CYCLE_PROMINENCE, N_SAMPLES,
 )
-from movalytics.validation.validate import best_lag_pooled, SYNC_DOFS, OPENCAP_15
-from movalytics.calibrations import load_calibration
+from dial.validation.validate import best_lag_pooled, SYNC_DOFS, OPENCAP_15
+from dial.calibrations import load_calibration
 
 CAMERA = "Cam1"
 NONJUMP = ("walking", "squats", "sit_to_stand")

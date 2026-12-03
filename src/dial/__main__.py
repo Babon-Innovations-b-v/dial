@@ -1,16 +1,16 @@
 """Single CLI entry point dispatching to library subcommands.
 
 Usage:
-    movalytics list-calibrations
-    movalytics extract         <input.npz>     [--calibration NAME | --mapping PATH]
-    movalytics build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
+    dial list-calibrations
+    dial extract         <input.npz>     [--calibration NAME | --mapping PATH]
+    dial build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
                                 --gt-csv-dir PATH --bundle-out PATH
-    movalytics calibrate       <bundle>        [--cohort COHORT] [--held-out N]
-    movalytics loso            <bundle>        [--cohort COHORT] [--subjects ...]
-    movalytics validate        <bundle> <loso> [--matched-camera Cam1]
-    movalytics waveforms       <bundle>        [--camera Cam1] [--calibration NAME | --mapping PATH]
+    dial calibrate       <bundle>        [--cohort COHORT] [--held-out N]
+    dial loso            <bundle>        [--cohort COHORT] [--subjects ...]
+    dial validate        <bundle> <loso> [--matched-camera Cam1]
+    dial waveforms       <bundle>        [--camera Cam1] [--calibration NAME | --mapping PATH]
 
-`--calibration NAME` picks from the registry (`movalytics list-calibrations` lists
+`--calibration NAME` picks from the registry (`dial list-calibrations` lists
 options); `--mapping PATH` loads a custom JSON. Mutually exclusive.
 
 External workflow scripts (body-model driver, weight downloader,
@@ -27,8 +27,8 @@ from pathlib import Path
 
 def _resolve_mapping(args):
     """Resolve --calibration NAME / --mapping PATH (mutually exclusive)."""
-    from movalytics.mapping import load_mapping
-    from movalytics.calibrations import load_calibration
+    from dial.mapping import load_mapping
+    from dial.calibrations import load_calibration
 
     name = getattr(args, "calibration", None)
     mapping_path = getattr(args, "mapping", None)
@@ -40,7 +40,7 @@ def _resolve_mapping(args):
 
 
 def _list_calibrations(argv: list[str]) -> int:
-    from movalytics.calibrations import DEFAULT_CALIBRATION, list_calibrations
+    from dial.calibrations import DEFAULT_CALIBRATION, list_calibrations
     names = list_calibrations()
     if not names:
         print("no registered calibrations found")
@@ -52,7 +52,7 @@ def _list_calibrations(argv: list[str]) -> int:
 
 
 def _calibrate(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics calibrate")
+    parser = argparse.ArgumentParser(prog="dial calibrate")
     parser.add_argument("bundle", type=Path,
                         help="path to the local validation bundle "
                              "(see docs/calibrate.md).")
@@ -65,8 +65,8 @@ def _calibrate(argv: list[str]) -> int:
     parser.add_argument("--output", type=Path, default=Path("calibration.json"),
                         help="output JSON path for the fitted calibration.")
     args = parser.parse_args(argv)
-    from movalytics.validation.bundle import Bundle
-    from movalytics.calibrate import calibrate
+    from dial.validation.bundle import Bundle
+    from dial.calibrate import calibrate
     bundle = Bundle.open(args.bundle)
     payload = calibrate(bundle, cohort=args.cohort,
                         held_out_subject=args.held_out)
@@ -79,22 +79,22 @@ def _calibrate(argv: list[str]) -> int:
 
 
 def _loso(argv: list[str]) -> int:
-    from movalytics.validation.loso import main as loso_main
+    from dial.validation.loso import main as loso_main
     return loso_main(argv)
 
 
 def _validate(argv: list[str]) -> int:
-    from movalytics.validation.validate import main as validate_main
+    from dial.validation.validate import main as validate_main
     return validate_main(argv)
 
 
 def _waveforms(argv: list[str]) -> int:
-    from movalytics.validation.waveforms import main as waveforms_main
+    from dial.validation.waveforms import main as waveforms_main
     return waveforms_main(argv)
 
 
 def _extract(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics extract")
+    parser = argparse.ArgumentParser(prog="dial extract")
     parser.add_argument("input", type=Path,
                         help="path to a .npz file with these arrays: "
                              "'global_rots' (T, J, 3, 3) world-frame "
@@ -105,7 +105,7 @@ def _extract(argv: list[str]) -> int:
                              "rotation via COM-yaw.")
     parser.add_argument("--calibration", default=None,
                         help="name of a registered calibration "
-                             "(see `movalytics list-calibrations`).")
+                             "(see `dial list-calibrations`).")
     parser.add_argument("--mapping", type=Path, default=None,
                         help="explicit path to a calibration JSON. "
                              "Mutually exclusive with --calibration.")
@@ -115,7 +115,7 @@ def _extract(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     import numpy as np
-    from movalytics.kinematics import extract_clinical_angles
+    from dial.kinematics import extract_clinical_angles
 
     mapping = _resolve_mapping(args)
     blob = np.load(args.input, allow_pickle=False)
@@ -139,7 +139,7 @@ def _extract(argv: list[str]) -> int:
 
 
 def _build_bundle(argv: list[str]) -> int:
-    from movalytics.validation.bundle_build import main as bb_main
+    from dial.validation.bundle_build import main as bb_main
     return bb_main(argv)
 
 

@@ -2,8 +2,8 @@
 
 Walks the input directory looking for subject/camera/sequence
 subdirectories, runs GEM-X's `demo_soma.py` per video, and post-
-processes the result into the `.npz` schema `movalytics extract` and
-`movalytics build-bundle` both consume:
+processes the result into the `.npz` schema `dial extract` and
+`dial build-bundle` both consume:
 
     <output-dir>/Subject{N}/{sequence}_{Cam}.npz
         frame_idx:        (T,)         int

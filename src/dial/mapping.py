@@ -10,7 +10,7 @@ applies these uniformly to every joint, with no joint-type dispatch.
 Schema (in JSON form):
 
     {
-      "method": "movalytics-v1",
+      "method": "dial-v1",
       "fit_source": "...",
       "fit_date": "YYYY-MM-DD",
       "joints": {
@@ -191,7 +191,7 @@ class JointMapping:
 class Mapping:
     """Complete calibration mapping covering all joints."""
 
-    method: str = "movalytics-v1"
+    method: str = "dial-v1"
     fit_source: str = ""
     fit_date: str = ""
     joints: dict[str, JointMapping] = field(default_factory=dict)
@@ -238,9 +238,10 @@ def validate_mapping(mapping: Mapping) -> None:
     """
     if not isinstance(mapping, Mapping):
         raise TypeError(f"expected Mapping, got {type(mapping).__name__}")
-    if mapping.method != "movalytics-v1":
+    # `movalytics-v1` is the same format under the project's former name.
+    if mapping.method not in ("dial-v1", "movalytics-v1"):
         raise ValueError(
-            f"unsupported method {mapping.method!r}; expected 'movalytics-v1'"
+            f"unsupported method {mapping.method!r}; expected 'dial-v1'"
         )
     for joint_name, jm in mapping.joints.items():
         # Re-trigger JointMapping invariants.
@@ -283,7 +284,7 @@ def _from_json(data: dict) -> Mapping:
             decomposition=entry.get("decomposition", "cardan"),
         )
     return Mapping(
-        method=data.get("method", "movalytics-v1"),
+        method=data.get("method", "dial-v1"),
         fit_source=data.get("fit_source", ""),
         fit_date=data.get("fit_date", ""),
         joints=joints,

@@ -2,7 +2,7 @@
 
 Each `.npz` carries one trial's per-frame per-segment rotation
 matrices in the format `tools/run_gemx.py` produces — the same
-schema `movalytics extract` consumes. We map the SOMA segment names
+schema `dial extract` consumes. We map the SOMA segment names
 to the canonical joint vocabulary the bundle uses.
 
 Public surface:
@@ -41,7 +41,7 @@ def read_npz(path: Path, subject_id: int, sequence_id: str, camera: str,
     """Read GEM-X `.npz` and emit `rotations.parquet` rows.
 
     Expected `.npz` contents (the `tools/run_gemx.py` schema, which is
-    also what `movalytics extract` consumes — one file, two readers):
+    also what `dial extract` consumes — one file, two readers):
       frame_idx        : (T,)         int
       joint_names      : (J,)         str   — SOMA segment names
       global_rots      : (T, J, 3, 3) float — world-frame segment rotations
@@ -51,7 +51,7 @@ def read_npz(path: Path, subject_id: int, sequence_id: str, camera: str,
     frames are dropped (the bundle reader interpolates over gaps
     downstream). `rest_global_rots` is not consumed by the bundle —
     the calibration pipeline reads world transforms only — but is kept
-    in the `.npz` so the same file feeds `movalytics extract` directly.
+    in the `.npz` so the same file feeds `dial extract` directly.
     """
     m = soma_to_canonical or SOMA_TO_CANONICAL
     blob = np.load(path, allow_pickle=False)

@@ -1,11 +1,11 @@
 """Build a validation bundle from body-model outputs + reference-angle CSVs.
 
-Thin orchestrator over `movalytics.sources.*` adapters. Reference
+Thin orchestrator over `dial.sources.*` adapters. Reference
 angles arrive in our canonical CSV schema (see `docs/calibrate.md`);
-Movalytics does not parse OpenSim `.mot`, Vicon, or other IK outputs
+DIAL does not parse OpenSim `.mot`, Vicon, or other IK outputs
 — convert those upstream.
 
-CLI: `movalytics build-bundle …`.
+CLI: `dial build-bundle …`.
 """
 from __future__ import annotations
 
@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from movalytics.sources import csv as csv_src
-from movalytics.sources import gemx
+from dial.sources import csv as csv_src
+from dial.sources import gemx
 
 
 _FILENAME_RE = re.compile(r"^(?P<seq>.+)_(?P<cam>Cam\d+)\.npz$")
@@ -126,7 +126,7 @@ def build_bundle(*,
 # ── CLI ────────────────────────────────────────────────────────────────────
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics build-bundle")
+    parser = argparse.ArgumentParser(prog="dial build-bundle")
     rot = parser.add_mutually_exclusive_group(required=True)
     rot.add_argument("--gemx-output", type=Path,
                      help="directory with per-trial GEM-X .npz files.")
@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
-_BUNDLE_README = """# Movalytics validation bundle
+_BUNDLE_README = """# DIAL validation bundle
 
 Three parquet files plus this README:
 
@@ -157,7 +157,7 @@ Three parquet files plus this README:
 - `rotations.parquet` — per-segment rotation matrices, one row per (trial, frame, joint)
 - `gt_angles.parquet` — reference clinical angles per (trial, frame, joint, DOF)
 
-Schema documented at <https://github.com/Babon-Innovations-b-v/movalytics/blob/main/docs/calibrate.md>.
+Schema documented at <https://github.com/Babon-Innovations-b-v/dial/blob/main/docs/calibrate.md>.
 
 If you used OpenCap LabValidation (<https://simtk.org/projects/opencap>):
 the reference angles are derived data, © Stanford NMBL, CC BY-NC 4.0.

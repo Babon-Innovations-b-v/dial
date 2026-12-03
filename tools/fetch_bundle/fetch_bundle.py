@@ -4,7 +4,7 @@ The paper's second body model, SAM 3D Body, runs in a real-time C++/TensorRT
 engine that is not part of this open release (Meta SAM license, separate
 distribution). So Appendix C cannot be reproduced from raw video here the way
 the GEM-X path can. Instead we ship the *rotation-matrix bundle* it produced:
-three parquet files (index / rotations / gt_angles) that `movalytics validate`
+three parquet files (index / rotations / gt_angles) that `dial validate`
 reads directly. That is the reproducible unit for Appendix C.
 
 The bundle (~385 MB) is a GitHub release asset rather than a committed file, so
@@ -13,8 +13,8 @@ The bundle (~385 MB) is a GitHub release asset rather than a committed file, so
 CLI:  python tools/fetch_bundle/fetch_bundle.py [--out DIR]
 
 Then:
-    movalytics loso     <DIR> --output loso_report.json
-    movalytics validate <DIR> loso_report.json --matched-camera Cam1
+    dial loso     <DIR> --output loso_report.json
+    dial validate <DIR> loso_report.json --matched-camera Cam1
 reproduces the Appendix C SAM 3D Body / MHR numbers
 (matched-15 MAE 4.66 / cMAE 3.46 / r 0.615).
 """
@@ -26,7 +26,7 @@ import urllib.request
 from pathlib import Path
 
 
-REPO = "Babon-Innovations-b-v/movalytics"
+REPO = "Babon-Innovations-b-v/dial"
 TAG = "appendix-c-bundle-v1"
 FILES = ("index.parquet", "rotations.parquet", "gt_angles.parquet")
 BASE = f"https://github.com/{REPO}/releases/download/{TAG}"
@@ -64,8 +64,8 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr)
             return 1
     print(f"[fetch-bundle] done. Reproduce Appendix C with:\n"
-          f"  movalytics loso     {args.out} --output loso_report.json\n"
-          f"  movalytics validate {args.out} loso_report.json --matched-camera Cam1")
+          f"  dial loso     {args.out} --output loso_report.json\n"
+          f"  dial validate {args.out} loso_report.json --matched-camera Cam1")
     return 0
 
 

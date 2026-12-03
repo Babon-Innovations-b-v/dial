@@ -1,4 +1,4 @@
-# Movalytics — Clinical Angles Engine
+# DIAL: Direct ISB Angles from Linked segment rotation matrices
 
 Direct extraction of clinical joint angles from parametric body-model
 rotation matrices. Companion code release for the paper *Direct
@@ -12,7 +12,7 @@ Matrices* (Kardolus et al., 2026).
 
 ## What it does
 
-You give Movalytics per-segment rotation matrices that a body model
+You give DIAL per-segment rotation matrices that a body model
 already produces (one 3×3 per segment per frame). You get back
 clinical joint angles in ISB-compatible conventions — knee flexion,
 hip rotation, shoulder abduction, etc. — sub-millisecond per joint
@@ -51,8 +51,8 @@ extraction is body-model agnostic. That table ships here too
 **For the CPU-only path** (calibration + extraction, no body model):
 
 ```bash
-git clone https://github.com/Babon-Innovations-b-v/movalytics
-cd movalytics
+git clone https://github.com/Babon-Innovations-b-v/dial
+cd dial
 pip install -e .
 ```
 
@@ -104,7 +104,7 @@ python tools/fetch_weights/fetch_weights.py
 export LD_LIBRARY_PATH=/usr/lib/wsl/lib:$LD_LIBRARY_PATH
 ```
 
-CPU is enough for everything Movalytics-authored (the calibration
+CPU is enough for everything DIAL-authored (the calibration
 pipeline, extraction, validation). The CUDA dependency lives in
 `lib/gemx/` — only needed when running the body model on raw video.
 
@@ -113,13 +113,13 @@ pipeline, extraction, validation). The CUDA dependency lives in
 The always-works path. No data downloads, no GPU.
 
 ```bash
-movalytics list-calibrations
+dial list-calibrations
 # → mhr_sam3dbody_v1
 # → soma_gemx_v14  (default)
 
-movalytics extract my_session.npz --out-dir angles/
-movalytics extract my_session.npz --calibration soma_gemx_v14
-movalytics extract my_session.npz --mapping ./my_custom.json
+dial extract my_session.npz --out-dir angles/
+dial extract my_session.npz --calibration soma_gemx_v14
+dial extract my_session.npz --mapping ./my_custom.json
 ```
 
 The `.npz` input carries the arrays the extraction needs:
@@ -132,7 +132,7 @@ The `.npz` input carries the arrays the extraction needs:
 | `com_velocity`     | `(T, 3)`       | float | optional — for the pelvis transverse-rotation channel |
 
 This is the same schema `tools/run_gemx/run_gemx.py` emits, so its per-trial
-`.npz` files feed `movalytics extract` directly — no conversion step.
+`.npz` files feed `dial extract` directly — no conversion step.
 
 Output: one CSV per joint in `--out-dir`. Each CSV has `time_s`, one
 column per clinical DOF (`<prefix>_<dof_short>_deg`), informational
@@ -141,7 +141,7 @@ off-axis columns suffixed `_info`, and `<prefix>_lock_flag`.
 For library use:
 
 ```python
-from movalytics import extract_clinical_angles, load_calibration
+from dial import extract_clinical_angles, load_calibration
 
 angles_per_joint = extract_clinical_angles(
     global_rots=global_rots,            # (T, J, 3, 3)
@@ -156,7 +156,7 @@ angles_per_joint = extract_clinical_angles(
 To use a custom calibration off disk instead of one from the registry:
 
 ```python
-from movalytics import load_mapping
+from dial import load_mapping
 mapping = load_mapping("./my_custom_calibration.json")
 ```
 
@@ -175,8 +175,8 @@ so it reproduces from a shipped rotation-matrix bundle instead of raw video:
 
 ```bash
 python tools/fetch_bundle/fetch_bundle.py --out ./appendix_c_bundle
-movalytics loso     ./appendix_c_bundle --output loso_c.json
-movalytics validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
+dial loso     ./appendix_c_bundle --output loso_c.json
+dial validate ./appendix_c_bundle loso_c.json --matched-camera Cam1
 ```
 
 Full walkthrough with hardware / disk / time per step, plus the Appendix C
@@ -192,11 +192,11 @@ The end-to-end command sequence:
 python tools/fetch_weights/fetch_weights.py
 python tools/run_gemx/run_gemx.py --opencap-root ./opencap_LabValidation \
     --output-dir ./gemx_output
-movalytics build-bundle --gemx-output ./gemx_output \
+dial build-bundle --gemx-output ./gemx_output \
     --gt-csv-dir ./opencap_gt_csvs --bundle-out ./validation_data
-movalytics loso      ./validation_data --output loso_report.json
-movalytics validate  ./validation_data loso_report.json --output validation_tables.json
-movalytics waveforms ./validation_data --output-dir waveforms/
+dial loso      ./validation_data --output loso_report.json
+dial validate  ./validation_data loso_report.json --output validation_tables.json
+dial waveforms ./validation_data --output-dir waveforms/
 
 # Or in one shot, with skip-if-exists per step:
 python tools/reproduce_paper/reproduce_paper.py \
@@ -212,7 +212,7 @@ Full walkthrough with the bundle schema:
 **[`docs/calibrate.md`](docs/calibrate.md)**.
 
 ```bash
-movalytics calibrate ./my_bundle --output my_calibration.json
+dial calibrate ./my_bundle --output my_calibration.json
 # Optionally publish it:
 mv my_calibration.json calibrations/<skeleton>_<estimator>_v1.json
 ```
@@ -220,12 +220,12 @@ mv my_calibration.json calibrations/<skeleton>_<estimator>_v1.json
 ## CLI
 
 ```
-movalytics list-calibrations
-movalytics extract   <input.npz>      [--calibration NAME | --mapping PATH]
-movalytics calibrate <bundle>          [--cohort COHORT] [--held-out N]
-movalytics loso      <bundle>          [--cohort COHORT] [--subjects ...]
-movalytics validate  <bundle> <loso>   [--matched-camera Cam1]
-movalytics waveforms <bundle>          [--camera Cam1]   [--calibration NAME | --mapping PATH]
+dial list-calibrations
+dial extract   <input.npz>      [--calibration NAME | --mapping PATH]
+dial calibrate <bundle>          [--cohort COHORT] [--held-out N]
+dial loso      <bundle>          [--cohort COHORT] [--subjects ...]
+dial validate  <bundle> <loso>   [--matched-camera Cam1]
+dial waveforms <bundle>          [--camera Cam1]   [--calibration NAME | --mapping PATH]
 ```
 
 `list-calibrations` and `extract` are the CPU-only subcommands; the
@@ -236,13 +236,13 @@ described in [`docs/calibrate.md`](docs/calibrate.md)).
 
 | Path | Contents |
 |------|----------|
-| `src/movalytics/kinematics/` | Step 1, 2, 3 extraction (rotations → clinical angles) |
-| `src/movalytics/calibrate/`  | Three-phase calibration fit |
-| `src/movalytics/validation/` | Bundle reader, bundle builder, LOSO orchestrator, Table 1 aggregator, Appendix B waveforms |
-| `src/movalytics/signals/`    | Per-trial primitives (lag, filter, spike, metrics) |
-| `src/movalytics/sources/`    | `gemx` + `csv` adapters feeding `bundle_build` |
-| `src/movalytics/mapping.py`  | Calibration schema + JSON IO |
-| `src/movalytics/calibrations.py` | Registry — `list_calibrations()`, `load_calibration(name)` |
+| `src/dial/kinematics/` | Step 1, 2, 3 extraction (rotations → clinical angles) |
+| `src/dial/calibrate/`  | Three-phase calibration fit |
+| `src/dial/validation/` | Bundle reader, bundle builder, LOSO orchestrator, Table 1 aggregator, Appendix B waveforms |
+| `src/dial/signals/`    | Per-trial primitives (lag, filter, spike, metrics) |
+| `src/dial/sources/`    | `gemx` + `csv` adapters feeding `bundle_build` |
+| `src/dial/mapping.py`  | Calibration schema + JSON IO |
+| `src/dial/calibrations.py` | Registry — `list_calibrations()`, `load_calibration(name)` |
 | `calibrations/`              | Registered calibrations, one JSON per (body model, skeleton, cohort) |
 | `lib/gemx/`                  | Vendored GEM-X body model (Apache 2.0; weights fetched separately) |
 | `tools/`                     | External workflow scripts — `run_gemx/`, `fetch_weights/`, `fetch_bundle/` (Appendix C bundle), `reproduce_paper/`, `test_e2e/` (each one self-contained, see `tools/README.md`) |
@@ -253,18 +253,18 @@ described in [`docs/calibrate.md`](docs/calibrate.md)).
 ## How to cite
 
 ```bibtex
-@article{kardolus2026movalytics,
+@article{kardolus2026dial,
   title  = {Direct Clinical Joint Angle Extraction from Parametric Body
             Model Rotation Matrices},
   author = {Kardolus, J. and Hendriks, D. and Jansen, J.},
   year   = {2026},
-  note   = {Companion repository: https://github.com/Babon-Innovations-b-v/movalytics},
+  note   = {Companion repository: https://github.com/Babon-Innovations-b-v/dial},
 }
 ```
 
 ## License
 
-Movalytics is under the [Babon Noncommercial Research License 1.0](LICENSE).
+DIAL is under the [Babon Noncommercial Research License 1.0](LICENSE).
 The line is drawn by what the use is, not who you are or whether money
 changes hands.
 

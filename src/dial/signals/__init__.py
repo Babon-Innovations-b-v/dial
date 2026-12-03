@@ -18,10 +18,10 @@ Public surface:
 - `pool_trial_metric(trial_vals, key)`                — sample-weighted pool across per-trial scalars.
 - `pool_cycle_metrics(cycle_pairs)`                   — pooled r / MAE / cMAE across cycle-aligned (pred, gt) pairs (paper §Appendix B).
 """
-from movalytics.signals.filter import lowpass
-from movalytics.signals.lag import apply_lag, best_lag_pooled
-from movalytics.signals.spike import spike_mask
-from movalytics.signals.metrics import (
+from dial.signals.filter import lowpass
+from dial.signals.lag import apply_lag, best_lag_pooled
+from dial.signals.spike import spike_mask
+from dial.signals.metrics import (
     apply_dof_calibration,
     per_trial_metrics,
     pool_cycle_metrics,

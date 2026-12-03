@@ -1,7 +1,7 @@
 """End-to-end pipeline test.
 
 For one fixed input video, asserts the full pipeline (GEM-X →
-movalytics extract with the production `soma_gemx_v14` calibration)
+dial extract with the production `soma_gemx_v14` calibration)
 produces clinical angles matching the checked-in expected CSVs to
 within tolerance.
 
@@ -9,7 +9,7 @@ What it exercises:
 
   walking.mp4  ──run_gemx──▶ rotations.npz
                   │
-                  └── movalytics extract ──▶ angles/*.csv
+                  └── dial extract ──▶ angles/*.csv
                                               │
                                               └── diff vs expected/
 
@@ -20,14 +20,14 @@ Inputs the test needs:
 
   tools/test_e2e/walking.mp4
         The fixture video. Not committed (16 MB). Downloaded from
-        Google Drive on first run via the `MOVALYTICS_E2E_VIDEO_GDRIVE_ID`
+        Google Drive on first run via the `DIAL_E2E_VIDEO_GDRIVE_ID`
         env var (or `--video PATH` to use a local copy).
 
   tools/test_e2e/expected/<joint>.csv
         The known-good clinical-angle outputs against which the test
         compares. Ships EMPTY: generate them once on a GPU box with
         `--regenerate-expected`, then commit. The authoritative accuracy
-        check is the cohort-level `movalytics validate` (see
+        check is the cohort-level `dial validate` (see
         docs/reproduce_paper.md); this is a single-video smoke test.
 
   GEM-X weights at lib/gemx/weights/
@@ -75,13 +75,13 @@ def _ensure_video(args) -> Path:
         return args.video
     if DEFAULT_VIDEO.exists():
         return DEFAULT_VIDEO
-    gid = os.environ.get("MOVALYTICS_E2E_VIDEO_GDRIVE_ID", "")
+    gid = os.environ.get("DIAL_E2E_VIDEO_GDRIVE_ID", "")
     if not gid:
         raise SystemExit(
             f"E2E fixture video not at {DEFAULT_VIDEO}.\n"
             f"Either:\n"
             f"  • pass --video /path/to/walking.mp4, or\n"
-            f"  • set MOVALYTICS_E2E_VIDEO_GDRIVE_ID to the Google Drive\n"
+            f"  • set DIAL_E2E_VIDEO_GDRIVE_ID to the Google Drive\n"
             f"    file id and the test will download it via gdown."
         )
     try:
@@ -119,7 +119,7 @@ def _check_cuda() -> None:
     if not torch.cuda.is_available():
         raise SystemExit(
             "CUDA not available. This test runs GEM-X end-to-end and "
-            "needs a GPU. On a CPU-only box, run `movalytics extract` "
+            "needs a GPU. On a CPU-only box, run `dial extract` "
             "against a pre-computed rotation .npz instead."
         )
     # WSL2: NVIDIA Warp (used by SOMA's skeleton transfer) needs libcuda
@@ -166,14 +166,14 @@ def _run_gemx(video: Path) -> Path:
 
 
 def _run_extract(npz: Path) -> Path:
-    """Run `movalytics extract` on a `run_gemx` .npz directly.
+    """Run `dial extract` on a `run_gemx` .npz directly.
 
     The .npz already carries `global_rots`, `rest_global_rots`, and
-    `joint_names` in the schema `movalytics extract` consumes — no
+    `joint_names` in the schema `dial extract` consumes — no
     conversion needed.
     """
     out_dir = WORKDIR / "angles"
-    cmd = ["movalytics", "extract", str(npz),
+    cmd = ["dial", "extract", str(npz),
            "--out-dir", str(out_dir),
            "--fps", "60.0"]
     print(f"[e2e] running extract: {' '.join(cmd)}")

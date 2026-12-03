@@ -21,10 +21,10 @@ import time
 import numpy as np
 from scipy import optimize, stats
 
-from movalytics.validation.bundle import joint_base
-from movalytics.calibrate.lag import apply_lag
+from dial.validation.bundle import joint_base
+from dial.calibrate.lag import apply_lag
 # swing-twist replaces Cardan as the one decomposition for every joint.
-from movalytics.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
 
 
 # Tangent-plane parameter bound (rad). 1.0 rad ≈ 57° leaves headroom
@@ -37,7 +37,7 @@ _PHASE2_MIN_DET = 0.1
 
 
 # Body-frame axes per Cardan order (used to init Phase 2 from Phase 1).
-from movalytics.calibrate.phase1 import _CARDAN_ORDERS  # noqa: E402
+from dial.calibrate.phase1 import _CARDAN_ORDERS  # noqa: E402
 
 # swing-twist init frame: twist axis = the order's first axis (the bone
 # long axis); the two body axes perpendicular to it span the swing plane. This

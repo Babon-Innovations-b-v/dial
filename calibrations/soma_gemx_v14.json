@@ -1,5 +1,5 @@
 {
-  "method": "movalytics-v1",
+  "method": "dial-v1",
   "fit_source": "bundle bundle, cohort all = 720 trials, per-joint Cardan order \u00d7 component-index permutation \u00d7 bilateral signs.",
   "fit_date": "2026-07-08",
   "_total_r": 15.742,

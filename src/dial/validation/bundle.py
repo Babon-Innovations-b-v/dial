@@ -1,4 +1,4 @@
-"""Local-file readers for the Movalytics validation bundle.
+"""Local-file readers for the DIAL validation bundle.
 
 The bundle layout and schema are documented in `docs/calibrate.md`.
 This module provides typed iterators and lookups over a local bundle so
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 
-from movalytics.kinematics.rotations import project_so3_batch
+from dial.kinematics.rotations import project_so3_batch
 
 
 # Activities the paper buckets sequence_ids into. The OpenCap LabValidation

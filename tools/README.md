@@ -6,17 +6,17 @@ files.
 
 | Directory | Entry point | Job | Hardware |
 |---|---|---|---|
-| `run_gemx/`         | `run_gemx.py`         | Drive GEM-X on a directory of videos → per-trial rotation `.npz` (the same schema `movalytics extract` and `movalytics build-bundle` consume). | **CUDA GPU** |
+| `run_gemx/`         | `run_gemx.py`         | Drive GEM-X on a directory of videos → per-trial rotation `.npz` (the same schema `dial extract` and `dial build-bundle` consume). | **CUDA GPU** |
 | `fetch_weights/`    | `fetch_weights.py`    | Pull GEM-X model weights (~12 GB) from `huggingface.co/nvidia/GEM-X` into `lib/gemx/weights/`. | network |
-| `fetch_bundle/`     | `fetch_bundle.py`     | Download the Appendix C validation bundle (SAM 3D Body / MHR, ~385 MB) from the GitHub release, so `movalytics validate` reproduces Appendix C without the non-public SAM 3D Body engine. | network |
+| `fetch_bundle/`     | `fetch_bundle.py`     | Download the Appendix C validation bundle (SAM 3D Body / MHR, ~385 MB) from the GitHub release, so `dial validate` reproduces Appendix C without the non-public SAM 3D Body engine. | network |
 | `reproduce_paper/`  | `reproduce_paper.py`  | One-shot end-to-end paper-reproduction orchestrator: run_gemx → build-bundle → loso → validate → waveforms. Skip-if-exists per step. | mixed |
-| `test_e2e/`         | `test_e2e.py`         | One-video smoke test — video → GEM-X → `movalytics extract` → diff vs `expected/*.csv`, which ships empty: generate once with `--regenerate-expected`. The authoritative accuracy check is the cohort-level `movalytics validate`, not this. | **CUDA GPU** |
-| `test_validation/`  | `test_validate.py`    | Fast CPU regression test that `movalytics validate` runs end-to-end on a small bundle and returns the expected table shape. | CPU |
+| `test_e2e/`         | `test_e2e.py`         | One-video smoke test — video → GEM-X → `dial extract` → diff vs `expected/*.csv`, which ships empty: generate once with `--regenerate-expected`. The authoritative accuracy check is the cohort-level `dial validate`, not this. | **CUDA GPU** |
+| `test_validation/`  | `test_validate.py`    | Fast CPU regression test that `dial validate` runs end-to-end on a small bundle and returns the expected table shape. | CPU |
 | `matched_envelope/` | `matched_envelope.py` | Render the paper's main-text Figure 1 (15-DOF non-jumping matched-envelope waveforms, Cam1, `soma_gemx_v14`) from a validation bundle. | CPU |
 
 `tools/` is the script layer. Library code — `extract_clinical_angles`,
-`Bundle`, calibration, validation, the `movalytics` CLI — lives in
-`src/movalytics/`. Tools may import from the library; the library does
+`Bundle`, calibration, validation, the `dial` CLI — lives in
+`src/dial/`. Tools may import from the library; the library does
 not import from `tools/`.
 
 ## Install prerequisites
@@ -36,10 +36,10 @@ NVIDIA Warp can find libcuda.
    python tools/run_gemx/run_gemx.py             ← CUDA + GEM-X weights
                 │  per-trial .npz with rotation matrices
                 ▼
-   movalytics build-bundle                       ← CPU
+   dial build-bundle                       ← CPU
                 │  index/rotations/gt_angles.parquet
                 ▼
-   movalytics loso → validate → waveforms
+   dial loso → validate → waveforms
 ```
 
 Or in one shot:
@@ -81,8 +81,8 @@ post-processes its tensor output to one `.npz` per trial:
 }
 ```
 
-The same schema feeds both `movalytics extract` (Use Case A) and
-`movalytics build-bundle` (paper-reproduction flow) directly — no
+The same schema feeds both `dial extract` (Use Case A) and
+`dial build-bundle` (paper-reproduction flow) directly — no
 conversion step.
 
 Hardware: NVIDIA GPU with ≥ 12 GB VRAM. Wall time: 30–60 s per video
@@ -127,11 +127,11 @@ python tools/test_e2e/test_e2e.py --regenerate-expected
 ```
 
 One-video regression: drives GEM-X on `test_e2e/walking.mp4`, runs
-`movalytics extract`, diffs the per-joint CSVs against the checked-
+`dial extract`, diffs the per-joint CSVs against the checked-
 in `test_e2e/expected/*.csv` at 1e-3° tolerance.
 
 The fixture video is not committed (16 MB). Set the env var
-`MOVALYTICS_E2E_VIDEO_GDRIVE_ID` to its Google Drive file id and
+`DIAL_E2E_VIDEO_GDRIVE_ID` to its Google Drive file id and
 the test will download it via gdown on first run, or pass
 `--video PATH` to use a local copy.
 
@@ -142,4 +142,4 @@ the test will download it via gdown on first run, or pass
 - No OpenSim / Vicon / `.mot` parsers. Convert your reference angles
   to the canonical CSV schema upstream (see
   [`../docs/calibrate.md`](../docs/calibrate.md)). This keeps
-  Movalytics out of the IK-format business.
+  DIAL out of the IK-format business.

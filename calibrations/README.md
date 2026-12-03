@@ -1,14 +1,14 @@
 # Calibrations
 
-Pre-fitted calibration tables shipped with Movalytics. Each `<name>.json`
+Pre-fitted calibration tables shipped with DIAL. Each `<name>.json`
 file is a `Mapping` (schema in
-[`src/movalytics/mapping.py`](../src/movalytics/mapping.py)) for one
+[`src/dial/mapping.py`](../src/dial/mapping.py)) for one
 (body model, skeleton convention, validation cohort) triple.
 
 Load by short name:
 
 ```python
-from movalytics import list_calibrations, load_calibration
+from dial import list_calibrations, load_calibration
 
 print(list_calibrations())
 # → ['mhr_sam3dbody_v1', 'soma_gemx_v14']
@@ -19,8 +19,8 @@ mapping = load_calibration("soma_gemx_v14")
 Or from the CLI:
 
 ```bash
-movalytics list-calibrations
-movalytics extract input.npz --calibration soma_gemx_v14
+dial list-calibrations
+dial extract input.npz --calibration soma_gemx_v14
 ```
 
 ## Registered calibrations
@@ -34,7 +34,7 @@ movalytics extract input.npz --calibration soma_gemx_v14
 
 1. Fit a calibration on your cohort:
    ```bash
-   movalytics calibrate validation_data/ --output my_calibration.json
+   dial calibrate validation_data/ --output my_calibration.json
    ```
 2. Verify it: re-run `loso` + `validate` against your bundle.
 3. Pick a short name following the convention
@@ -48,7 +48,7 @@ Each calibration file is a JSON object with fields:
 
 ```jsonc
 {
-  "method": "movalytics-v1",     // schema version
+  "method": "dial-v1",     // schema version
   "fit_source": "…",             // human-readable description
   "fit_date": "YYYY-MM-DD",
   "joints": {

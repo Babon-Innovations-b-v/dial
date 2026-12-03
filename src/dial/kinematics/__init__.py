@@ -33,12 +33,12 @@ Public surface:
 
 Most callers import only `extract_clinical_angles`.
 """
-from movalytics.kinematics.extract import (
+from dial.kinematics.extract import (
     extract_clinical_angles,
     extract_joint_positions_per_joint,
     extract_motion_matrices_per_joint,
 )
-from movalytics.kinematics.pelvis import (
+from dial.kinematics.pelvis import (
     compute_com_velocity,
     pelvis_transverse_rotation_from_yaw,
 )

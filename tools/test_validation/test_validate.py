@@ -9,7 +9,7 @@ Run: `pytest tools/test_validation/test_validate.py`
 """
 import numpy as np
 
-from movalytics.validation.validate import (
+from dial.validation.validate import (
     LOW_SIGNAL_GT_RANGE_DEG, bootstrap_ci, per_trial_metrics, pool_dof,
     pool_metric, _r_str,
 )

@@ -9,11 +9,11 @@ Ties the three phases of paper §2.3 into a single function call:
 When `held_out_subject` is set, the held-out subject's trials are
 excluded from the fit; after the fit, those trials are scored against
 the fitted mapping (the LOSO per-fold primitive of paper §2.4). The
-LOSO orchestrator in `movalytics.loso` calls this function once per
+LOSO orchestrator in `dial.loso` calls this function once per
 fold.
 
 Output: a JSON-ready calibration payload conforming to the schema in
-`movalytics.mapping`.
+`dial.mapping`.
 """
 from __future__ import annotations
 
@@ -24,14 +24,14 @@ import numpy as np
 from scipy import stats
 from scipy.spatial.transform import Rotation
 
-from movalytics.validation.bundle import Bundle, joint_base
-from movalytics.calibrate.lag import apply_lag, trial_lag_knee
-from movalytics.calibrate.phase1 import _pick_table, _score_trial
-from movalytics.calibrate.phase2 import _phase2_refine
-from movalytics.calibrate.phase3 import _phase3_linear_fit
+from dial.validation.bundle import Bundle, joint_base
+from dial.calibrate.lag import apply_lag, trial_lag_knee
+from dial.calibrate.phase1 import _pick_table, _score_trial
+from dial.calibrate.phase2 import _phase2_refine
+from dial.calibrate.phase3 import _phase3_linear_fit
 # swing-twist replaces Cardan as the one decomposition for every joint.
-from movalytics.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
-from movalytics.signals.filter import lowpass
+from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+from dial.signals.filter import lowpass
 
 
 class CalibrationError(RuntimeError):
@@ -41,7 +41,7 @@ class CalibrationError(RuntimeError):
 # Joints fit by the calibration. Knee/elbow are 1-DOF anatomically;
 # ankle is 2-DOF; the rest are 3-DOF. Single source of truth lives in
 # phase1.py so both modules see the same set.
-from movalytics.calibrate.phase1 import _CALIBRATION_JOINTS  # noqa: E402
+from dial.calibrate.phase1 import _CALIBRATION_JOINTS  # noqa: E402
 
 
 def calibrate(bundle: Bundle, cohort: str | None = None,
@@ -464,7 +464,7 @@ def _picks_to_payload(
             joints_block[side] = entry
 
     payload: dict = {
-        "method": "movalytics-v1",
+        "method": "dial-v1",
         "fit_source": (
             f"{fit_source}, cohort {cohort or 'all'} = {n_trials} trials, "
             f"per-joint Cardan order × component-index permutation × bilateral signs."

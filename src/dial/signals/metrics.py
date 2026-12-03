@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from movalytics.signals.lag import apply_lag
+from dial.signals.lag import apply_lag
 
 
 def apply_dof_calibration(q_raw: np.ndarray, dof) -> np.ndarray:

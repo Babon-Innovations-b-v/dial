@@ -4,7 +4,7 @@ A **validation bundle** is the data carrier — three parquet files
 (`index.parquet`, `rotations.parquet`, `gt_angles.parquet`) plus a
 README — that pairs a body-model's per-trial rotation matrices with
 reference angles from inverse kinematics. Bundles are read by every
-module here and by the calibration fit in `movalytics.calibrate`.
+module here and by the calibration fit in `dial.calibrate`.
 
 Public surface:
 
@@ -24,11 +24,11 @@ Helpers `activity_for` and `joint_base` (string parsers used across
 the validation + calibration modules) are also re-exported here so
 external consumers don't need to know which submodule they live in.
 """
-from movalytics.validation.bundle import Bundle, activity_for, joint_base
-from movalytics.validation.bundle_build import build_bundle
-from movalytics.validation.loso import run as run_loso
-from movalytics.validation.validate import validate
-from movalytics.validation.waveforms import generate_figures as generate_waveforms
+from dial.validation.bundle import Bundle, activity_for, joint_base
+from dial.validation.bundle_build import build_bundle
+from dial.validation.loso import run as run_loso
+from dial.validation.validate import validate
+from dial.validation.waveforms import generate_figures as generate_waveforms
 
 __all__ = [
     "Bundle",

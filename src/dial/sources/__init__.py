@@ -1,7 +1,7 @@
 """Source-format adapters for the bundle builder.
 
 Each adapter handles one file format → one row stream. New body model
-= one new module here. Movalytics does not parse reference-angle
+= one new module here. DIAL does not parse reference-angle
 formats (e.g. OpenSim `.mot`); reference angles arrive in the
 canonical CSV schema documented in `docs/calibrate.md`.
 
@@ -14,6 +14,6 @@ Public surface:
 
 Row schemas: see `docs/calibrate.md`.
 """
-from movalytics.sources import csv, gemx
+from dial.sources import csv, gemx
 
 __all__ = ["csv", "gemx"]

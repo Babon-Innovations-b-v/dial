@@ -22,8 +22,8 @@ import numpy as np
 from scipy import stats
 from scipy.spatial.transform import Rotation
 
-from movalytics.validation.bundle import joint_base
-from movalytics.calibrate.lag import apply_lag, trial_lag_knee
+from dial.validation.bundle import joint_base
+from dial.calibrate.lag import apply_lag, trial_lag_knee
 
 
 # Tait-Bryan (3 distinct axes) + proper-Euler (repeated outer axis). The
@@ -35,7 +35,7 @@ _CARDAN_ORDERS = ("zxy", "zyx", "xyz", "xzy", "yxz", "yzx",
 _DOF_NAMES = ("flexion", "rotation", "adduction")
 
 # swing-twist replaces Cardan as the one decomposition for every joint.
-from movalytics.kinematics.decompose import decompose_swing_twist  # noqa: E402
+from dial.kinematics.decompose import decompose_swing_twist  # noqa: E402
 
 _EYE = np.eye(3)
 

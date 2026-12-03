@@ -1,6 +1,6 @@
 """LOSO-honest accuracy aggregator — reproduces the paper's Tables 1 and 2.
 
-For each held-out subject, the calibration produced by `movalytics loso` on
+For each held-out subject, the calibration produced by `dial loso` on
 the other eight subjects is applied to that subject's trials; per-trial metrics
 are then pooled. One pass over all cameras feeds both tables:
 
@@ -40,13 +40,13 @@ from pathlib import Path
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from movalytics.validation.bundle import Bundle, activity_for
-from movalytics.kinematics.decompose import (
+from dial.validation.bundle import Bundle, activity_for
+from dial.kinematics.decompose import (
     decompose_custom_axes,
     decompose_swing_twist,
 )
-from movalytics.signals.filter import lowpass
-from movalytics.mapping import Mapping, _from_json
+from dial.signals.filter import lowpass
+from dial.mapping import Mapping, _from_json
 
 
 SPIKE_THRESH_DEG = 8.0
@@ -363,7 +363,7 @@ def validate(bundle: Bundle,
     fold_mappings: dict[int, Mapping] = {}
     for sub_str, payload in folds.items():
         m_dict = {
-            "method": payload.get("method", "movalytics-v1"),
+            "method": payload.get("method", "dial-v1"),
             "fit_source": payload.get("fit_source", ""),
             "fit_date":   payload.get("fit_date", ""),
             "joints":     payload["joints"],
@@ -558,7 +558,7 @@ def _print_tables(result: dict) -> None:
 # --- CLI ---------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics.validate")
+    parser = argparse.ArgumentParser(prog="dial.validate")
     parser.add_argument("bundle", type=Path,
                         help="path to the local validation bundle.")
     parser.add_argument("loso_report", type=Path,

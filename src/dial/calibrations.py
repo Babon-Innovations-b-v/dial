@@ -1,4 +1,4 @@
-"""Model registry — pre-fitted calibration tables shipped with Movalytics.
+"""Model registry — pre-fitted calibration tables shipped with DIAL.
 
 Each calibration is a `Mapping` JSON file in `calibrations/` at the repo root. A
 model encodes the calibration for one (body model + skeleton + cohort)
@@ -14,14 +14,14 @@ public surface is two functions:
   DEFAULT_CALIBRATION          # the calibration `extract_clinical_angles` uses
                          # when no `mapping` argument is supplied.
 
-For custom calibrations on disk, use `movalytics.mapping.load_mapping`
+For custom calibrations on disk, use `dial.mapping.load_mapping`
 directly with a file path.
 """
 from __future__ import annotations
 
 from pathlib import Path
 
-from movalytics.mapping import Mapping, load_mapping
+from dial.mapping import Mapping, load_mapping
 
 
 DEFAULT_CALIBRATION = "soma_gemx_v14"
@@ -34,7 +34,7 @@ def _calibrations_dir() -> Path:
 
     - **Source checkout**: `calibrations/` at the repo root, alongside
       `src/`. This is where new calibrations are added.
-    - **Installed wheel**: `movalytics/_calibrations/` inside the installed
+    - **Installed wheel**: `dial/_calibrations/` inside the installed
       package (the wheel build copies `calibrations/` here, see
       `pyproject.toml`).
     """

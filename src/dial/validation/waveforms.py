@@ -28,13 +28,13 @@ from matplotlib.lines import Line2D
 from scipy.signal import butter, filtfilt, find_peaks
 from scipy.spatial.transform import Rotation
 
-from movalytics.validation.bundle import Bundle, activity_for
-from movalytics.kinematics.decompose import (
+from dial.validation.bundle import Bundle, activity_for
+from dial.kinematics.decompose import (
     decompose_custom_axes,
     decompose_swing_twist,
 )
-from movalytics.mapping import Mapping, load_mapping
-from movalytics.validation.validate import apply_dof_calibration, best_lag_pooled, SYNC_DOFS
+from dial.mapping import Mapping, load_mapping
+from dial.validation.validate import apply_dof_calibration, best_lag_pooled, SYNC_DOFS
 
 
 N_SAMPLES = 100
@@ -375,12 +375,12 @@ def generate_figures(bundle: Bundle, mapping: Mapping | None,
 # ---------- CLI -------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="movalytics.waveforms")
+    parser = argparse.ArgumentParser(prog="dial.waveforms")
     parser.add_argument("bundle", type=Path,
                         help="path to the local validation bundle.")
     parser.add_argument("--calibration", default=None,
                         help="name of a registered calibration "
-                             "(see `movalytics list-calibrations`). "
+                             "(see `dial list-calibrations`). "
                              "Defaults to the package default calibration.")
     parser.add_argument("--mapping", type=Path, default=None,
                         help="explicit path to a calibration JSON. "
@@ -407,14 +407,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.loso_report:
         import json as _json
-        from movalytics.mapping import _from_json
+        from dial.mapping import _from_json
         report = _json.loads(args.loso_report.read_text())
         folds = report.get("folds", {})
         if not folds:
             raise SystemExit("loso report has no 'folds' entry")
         fold_mappings = {
             int(sub_str): _from_json({
-                "method":     payload.get("method", "movalytics-v1"),
+                "method":     payload.get("method", "dial-v1"),
                 "fit_source": payload.get("fit_source", ""),
                 "fit_date":   payload.get("fit_date", ""),
                 "joints":     payload["joints"],
@@ -427,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
                          fold_mappings=fold_mappings)
         return 0
 
-    from movalytics.calibrations import load_calibration
+    from dial.calibrations import load_calibration
     mapping = (load_mapping(args.mapping) if args.mapping
                else load_calibration(args.calibration) if args.calibration
                else load_calibration())

@@ -1,6 +1,6 @@
 # Calibration guide
 
-How to fit a Movalytics model for a different body model, a different
+How to fit a DIAL model for a different body model, a different
 skeleton convention, or a different validation cohort. The shipped
 `calibrations/soma_gemx_v14.json` is one such calibration (SOMA skeleton,
 GEM-X estimator, OpenCap LabValidation cohort); this page is the
@@ -8,7 +8,7 @@ recipe for producing a sibling.
 
 The workflow has three real-compute steps: get the source dataset,
 run your body model on it (whatever hardware that needs), and convert
-the outputs to Movalytics's bundle format. The Movalytics fit itself
+the outputs to DIAL's bundle format. The DIAL fit itself
 is CPU-only and takes minutes; the upstream pipeline is where the
 hardware cost lives.
 
@@ -36,9 +36,9 @@ If any of those three changes, you need a new calibration.
 |---|---|---|---|
 | 1. Get reference dataset (e.g. OpenCap LabValidation) | network | ~30 GB | 30 min – 2 h |
 | 2. Run your body model on the videos | depends on the model | a few GB | depends; GEM-X is ~4–12 h on a single L4 |
-| 3. Build a Movalytics bundle from those outputs | CPU | ~300 MB | 10 min |
-| 4. `movalytics calibrate` | CPU | a few KB | 5 min |
-| 5. `movalytics loso` + `movalytics validate` for honest accuracy | CPU (8 cores) | a few MB | 30–60 min |
+| 3. Build a DIAL bundle from those outputs | CPU | ~300 MB | 10 min |
+| 4. `dial calibrate` | CPU | a few KB | 5 min |
+| 5. `dial loso` + `dial validate` for honest accuracy | CPU (8 cores) | a few MB | 30–60 min |
 
 If your body model is CPU-only the whole pipeline is CPU-only. The
 GPU requirement only applies if your body model is GPU-only (like
@@ -59,7 +59,7 @@ The paper uses OpenCap LabValidation from
 + pre-computed OpenSim IK results on the LaiUhlrich2022 model. See
 [`reproduce_paper.md`](reproduce_paper.md) for the download details.
 
-Movalytics does not parse OpenSim `.mot` (or Vicon, or any other IK
+DIAL does not parse OpenSim `.mot` (or Vicon, or any other IK
 output) — convert your reference angles to the canonical CSV schema
 below before feeding the bundle builder. OpenSim is the standard IK
 tool (<https://opensim.stanford.edu/>); the LaiUhlrich2022 model used
@@ -80,9 +80,9 @@ Columns:
 ## Step 2 — Run your body model
 
 For each trial in the cohort, produce a per-segment world-frame
-rotation matrix sequence. The format `movalytics build-bundle` expects
+rotation matrix sequence. The format `dial build-bundle` expects
 is one `.npz` per `(subject, sequence, camera)` trial — the same
-schema `movalytics extract` consumes, so a single file feeds both
+schema `dial extract` consumes, so a single file feeds both
 flows:
 
 ```python
@@ -103,10 +103,10 @@ OpenCap videos and writes the `.npz` files in the expected layout.
 Needs a CUDA GPU. See [`reproduce_paper.md`](reproduce_paper.md) for
 the GEM-X path end-to-end.
 
-## Step 3 — Build a Movalytics bundle
+## Step 3 — Build a DIAL bundle
 
 ```bash
-movalytics build-bundle \
+dial build-bundle \
     --gemx-output ./my_body_model_output \
     --gt-csv-dir  ./my_gt_csvs \
     --bundle-out  ./my_bundle
@@ -175,13 +175,13 @@ Reference angles are not camera-dependent (they come from marker-
 based motion capture), so there is no `camera` column. The loader
 joins on `(subject_id, sequence_id, frame_idx, joint, dof)`.
 
-The `movalytics.bundle.Bundle` loader wraps these files with a typed
+The `dial.bundle.Bundle` loader wraps these files with a typed
 interface; you rarely need to touch parquet directly.
 
 ## Step 4 — Run the three-phase fit
 
 ```bash
-movalytics calibrate my_bundle/ --output my_calibration.json
+dial calibrate my_bundle/ --output my_calibration.json
 ```
 
 Three phases (paper §2.3), all run in this single command:
@@ -211,8 +211,8 @@ CPU-only. Wall time on the OpenCap-sized cohort: ~5 minutes.
 ## Step 5 — Validate honestly with LOSO
 
 ```bash
-movalytics loso     my_bundle/ --output my_loso.json
-movalytics validate my_bundle/ my_loso.json --output my_validation_tables.json
+dial loso     my_bundle/ --output my_loso.json
+dial validate my_bundle/ my_loso.json --output my_validation_tables.json
 ```
 
 The first command runs `calibrate --held-out N` for each subject in
@@ -241,10 +241,10 @@ calibration-procedure tweak).
 Verify it lands in the registry:
 
 ```bash
-movalytics list-calibrations
+dial list-calibrations
 ```
 
-If you want it shipped with future Movalytics releases, open a pull
+If you want it shipped with future DIAL releases, open a pull
 request with:
 
 - the JSON in `calibrations/`,
@@ -256,11 +256,11 @@ request with:
 ## Schema reference
 
 Each calibration JSON conforms to this schema (full type definitions in
-[`src/movalytics/mapping.py`](../src/movalytics/mapping.py)):
+[`src/dial/mapping.py`](../src/dial/mapping.py)):
 
 ```jsonc
 {
-  "method": "movalytics-v1",           // schema version tag
+  "method": "dial-v1",           // schema version tag
   "fit_source": "bundle my_bundle …",  // human-readable description
   "fit_date": "YYYY-MM-DD",
   "joints": {
