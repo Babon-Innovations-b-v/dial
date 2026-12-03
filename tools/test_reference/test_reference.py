@@ -2,7 +2,8 @@
 
 Synthetic ground truth: a body standing in the ISB neutral (every anatomical
 frame X forward, Y up, Z to the subject's right, in a world whose axes are the
-same), each SOMA segment carrying an arbitrary fixed turn to its frame, walks
+same), each SOMA segment carrying an arbitrary fixed turn to its frame (a lookup
+table built by `table_from_turns`), walks
 forward at 1.2 m/s. Each case moves one part of it by a rotation written in
 world terms with a plain anatomical meaning (the shank's far end swinging
 backward is knee flexion, the toes rising is dorsiflexion), never through the
@@ -18,6 +19,7 @@ from scipy.spatial.transform import Rotation
 
 from dial.reference import reference_angles
 from dial.reference.frames import SEGMENTS
+from dial.reference.table import table_from_turns
 
 RATE = 50.0
 FRAMES = 20
@@ -82,7 +84,7 @@ def test_the_reference_reads_the_angle_a_body_was_moved_through(joint, dof, move
     hips = np.outer(np.arange(FRAMES) / RATE * 1.2, FORWARD)
     worlds[:, segments.index(SEGMENTS["pelvis"]), :3, 3] = hips
 
-    found = reference_angles(segments, worlds, turns, RATE, up=UP, forward=FORWARD)
+    found = reference_angles(segments, worlds, RATE, table_from_turns(turns), up=UP, forward=FORWARD)
 
     np.testing.assert_allclose(found[joint][dof], expected, atol=1e-6)
     for other_joint, dofs in found.items():

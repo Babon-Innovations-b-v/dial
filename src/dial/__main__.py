@@ -4,6 +4,7 @@ Usage:
     dial list-calibrations
     dial extract         <input.npz>     [--calibration NAME | --mapping PATH]
     dial reference      <job.json> --subject N --sequence ID --out GT.csv
+    dial isb-table       <soma_template.npz> --out soma_isb_joints.json
     dial from-soma      <soma.npz> --out DIR/SubjectN/SEQ_CamK.npz [--rate 30]
     dial build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
                                 --gt-csv-dir PATH --bundle-out PATH
@@ -162,6 +163,25 @@ def _reference(argv: list[str]) -> int:
     return 0
 
 
+def _isb_table(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="dial isb-table")
+    parser.add_argument("template", type=Path,
+                        help="SOMA's template body: names, bind (joints x 4 x 4), points and faces (LOD low) at its "
+                             "bind.")
+    parser.add_argument("--out", type=Path, required=True,
+                        help="the lookup table JSON (src/dial/reference/soma_isb_joints.json).")
+    parser.add_argument("--source", default="", help="where the template came from, written into the table.")
+    args = parser.parse_args(argv)
+    import numpy as np
+    from dial.reference import table_from_turns, turns
+    with np.load(args.template) as template:
+        found = turns([str(name) for name in template["names"]], template["bind"], template["points"],
+                      template["faces"])
+    args.out.write_text(json.dumps(table_from_turns(found, args.source), indent=1))
+    print(f"[isb-table] {len(found)} ISB frames -> {args.out}")
+    return 0
+
+
 def _from_soma(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="dial from-soma")
     parser.add_argument("soma", type=Path, help="a GEM-X SOMA body (SCORE's on_gemx.py soma.npz).")
@@ -184,6 +204,7 @@ _COMMANDS = {
     "list-calibrations": _list_calibrations,
     "extract":           _extract,
     "reference":         _reference,
+    "isb-table":         _isb_table,
     "from-soma":         _from_soma,
     "build-bundle":      _build_bundle,
     "calibrate":         _calibrate,

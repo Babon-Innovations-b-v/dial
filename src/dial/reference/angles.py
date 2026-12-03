@@ -15,7 +15,6 @@ import numpy as np
 import pandas as pd
 from scipy.spatial.transform import Rotation
 
-from dial.reference.frames import SEGMENTS
 
 # Hips' horizontal speed below which the direction of travel, and with it pelvis rotation, is undefined (m/s).
 MIN_TRAVEL_SPEED = 0.2
@@ -37,13 +36,6 @@ JOINTS = {
        for side, mirror in (("r", +1), ("l", -1))},
     **{f"elbow_{side.upper()}": (f"humerus_{side}", f"forearm_{side}", {"flexion": (0, +1)}) for side in "rl"},
 }
-
-
-def world_frames(segments: list[str], worlds: np.ndarray, turns: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
-    """Every ISB frame in the world, every frame (frame name -> frames x 3 x 3)."""
-    index = {str(name): position for position, name in enumerate(segments)}
-    rotations = np.asarray(worlds, float)[..., :3, :3]
-    return {frame: rotations[:, index[SEGMENTS[frame]]] @ turn for frame, turn in turns.items()}
 
 
 def _zxy_degrees(parent: np.ndarray, child: np.ndarray) -> np.ndarray:
@@ -75,18 +67,29 @@ def pelvis_angles(pelvis: np.ndarray, hips: np.ndarray, rate: float, up: np.ndar
     return {"flexion": tilt, "adduction": obliquity, "rotation": rotation}
 
 
-def reference_angles(segments: list[str], worlds: np.ndarray, turns: dict[str, np.ndarray], rate: float,
+def reference_angles(segments: list[str], worlds: np.ndarray, rate: float, table: dict | None = None,
                      up=(0.0, 1.0, 0.0), forward=(0.0, 0.0, 1.0)) -> dict[str, dict[str, np.ndarray]]:
     """Every joint's reference angles (joint -> dof -> frames, degrees) of one SOMA body's clip.
 
-    `segments`: the segment names in `worlds`' order; `worlds`: frames x segments x 4 x 4 (world, metres).
+    `segments`: the segment names in `worlds`' order; `worlds`: frames x segments x 4 x 4 (world, metres);
+    `table`: the SOMA -> ISB lookup table (default: the shipped one, `dial.reference.table`).
     """
-    frames = world_frames(segments, worlds, turns)
-    hips = np.asarray(worlds, float)[:, list(map(str, segments)).index(SEGMENTS["pelvis"]), :3, 3]
-    found = {"pelvis": pelvis_angles(frames["pelvis"], hips, rate, np.asarray(up, float), np.asarray(forward, float))}
-    for joint, (parent, child, dofs) in JOINTS.items():
-        angles = _zxy_degrees(frames[parent], frames[child])
-        found[joint] = {dof: sign * angles[:, component] for dof, (component, sign) in dofs.items()}
+    if table is None:
+        from dial.reference.table import soma_isb_table
+        table = soma_isb_table()
+    index = {str(name): position for position, name in enumerate(segments)}
+    rotations = np.asarray(worlds, float)[..., :3, :3]
+
+    def isb_frame(segment, turn):
+        return rotations[:, index[segment]] @ np.asarray(turn, float)
+
+    pelvis = table["pelvis"]
+    hips = np.asarray(worlds, float)[:, index[pelvis["segment"]], :3, 3]
+    found = {"pelvis": pelvis_angles(isb_frame(pelvis["segment"], pelvis["turn"]), hips, rate,
+                                     np.asarray(up, float), np.asarray(forward, float))}
+    for joint, row in table["joints"].items():
+        angles = _zxy_degrees(isb_frame(row["parent"], row["parent_turn"]), isb_frame(row["child"], row["child_turn"]))
+        found[joint] = {dof: sign * angles[:, component] for dof, (component, sign) in row["dofs"].items()}
     return found
 
 

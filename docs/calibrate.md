@@ -93,14 +93,21 @@ writes that reference straight from the clip:
 dial reference clip/job.json --subject 101 --sequence walking_k001 --out gt/walking_k001.csv
 ```
 
-The clip is in MOTOR's job format (job.json, its person's `rig`,
-`segments` and a `targets` .npz with `world`, frames x segments x 4 x 4,
-Y up, and the body's mesh at its bind, `points` and `faces`). Nothing is
-fitted: each ISB anatomical frame (Wu et al. 2002, 2005) is built once at
-the body's bind from bony landmarks on SOMA's skin (MOTOR's landmark set,
-`src/dial/reference/soma_landmarks.json`) and SOMA's joint centres, then
-carried by its segment through the clip; every joint is the Z-X-Y joint
-coordinate system of the child against the parent. Film each clip (SCORE's
+The clip is in MOTOR's job format (job.json, its person's `segments` and a
+`targets` .npz with `world`, frames x segments x 4 x 4, Y up). Only the
+segments' rotations are read, through one fixed lookup table,
+`src/dial/reference/soma_isb_joints.json`: for every joint it names the SOMA
+parent and child, the fixed turn from each one's frame to its ISB anatomical
+frame (Wu et al. 2002, 2005), and which Z-X-Y component of child against
+parent is which clinical angle, with its sign. SOMA is one rig (its joint
+frames at bind agree across bodies within 0.02 degrees) and ISB one
+convention, so the table is the same for every body. It was determined once
+from SOMA's template body, from bony landmarks on its skin (MOTOR's landmark
+set, `src/dial/reference/soma_landmarks.json`) and its joint centres:
+
+```bash
+dial isb-table soma_template.npz --out src/dial/reference/soma_isb_joints.json
+``` Film each clip (SCORE's
 `tools/casevideo` films it as a 30 Hz phone video from three cameras), run
 the body model on the video (Step 2) and start the sequence id with its
 activity. For GEM-X through SCORE (`tools/labval/on_gemx.py` writes a

@@ -1,8 +1,9 @@
 """Read a SOMA clip in MOTOR's job format and give its reference angles.
 
-job.json: {"rate", "people": [{"name", "rig": {"names", "bind"}, "segments", "targets"}]}, where `targets` is an
-.npz holding `world` (frames x segments x 4 x 4, metres, Y up) and the body's mesh at its bind (`points`, `faces`,
-SOMA's LOD-low topology). That is the format SOMA bodies reach MOTOR in, Kimodo's clips included.
+job.json: {"rate", "people": [{"name", "segments", "targets"}]}, where `targets` is an .npz holding `world` (frames x
+segments x 4 x 4, metres, Y up). That is the format SOMA bodies reach MOTOR in, Kimodo's clips included. Only the
+segments' rotations are read: the shipped SOMA -> ISB table (`dial.reference.table`) converts them, the same for
+every body.
 """
 from __future__ import annotations
 
@@ -13,7 +14,6 @@ import numpy as np
 import pandas as pd
 
 from dial.reference.angles import as_gt_rows, reference_angles
-from dial.reference.frames import turns
 
 
 def job_reference(job_path: str | Path, subject_id: int, sequence_id: str, person: str | None = None
@@ -29,8 +29,6 @@ def job_reference(job_path: str | Path, subject_id: int, sequence_id: str, perso
     if not targets_path.is_absolute():
         targets_path = job_path.parent / targets_path
     with np.load(targets_path) as targets:
-        worlds, points, faces = targets["world"], targets["points"], targets["faces"]
-    rig = found["rig"]
-    body_turns = turns(rig["names"], np.asarray(rig["bind"], float), points, faces)
-    angles = reference_angles(found["segments"], worlds, body_turns, float(job["rate"]))
+        worlds = targets["world"]
+    angles = reference_angles(found["segments"], worlds, float(job["rate"]))
     return as_gt_rows(angles, subject_id, sequence_id)
