@@ -34,6 +34,9 @@ from scipy.spatial.transform import Rotation
 from dial.reference.frames import SEGMENTS
 
 TABLE_FILE = "soma_isb_joints.json"
+# SOMA's world: Y up, Z the way the body faces at rest; the lab frame's columns are forward, up, right.
+UP, FORWARD = np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])
+LAB = np.column_stack([FORWARD, UP, np.cross(FORWARD, UP)])
 
 # DIAL joint -> (parent ISB frame, child ISB frame, the lab model's joints in order, {dof: model coordinate}).
 LAB_JOINTS = {
@@ -134,6 +137,24 @@ def table_from_turns(turns: dict[str, np.ndarray], model: dict, source: str = ""
                        "chain": pelvis["chain"], "dofs": pelvis["dofs"],
                        "ground": "the world's vertical, turned about it to the direction of travel"},
             "joints": joints}
+
+
+def lab_neutral_rest(names: list[str], rest: np.ndarray, table: dict | None = None) -> np.ndarray:
+    """`rest` (joints x 3 x 3, world) with every table segment turned to the lab model's neutral.
+
+    The neutral is the pose at which every coordinate of the lab model is zero: each ISB frame on the world's
+    axes (forward, up, right), so `R_segment = LAB @ turnᵀ`. SOMA's joint frames are the same on every body, so
+    this rest is too; a motion measured from it reads each lab coordinate with no offset. Segments outside the
+    table keep their given rest.
+    """
+    table = table or soma_isb_table()
+    index = {str(name): position for position, name in enumerate(names)}
+    neutral = np.array(rest, dtype=float, copy=True)
+    neutral[index[table["pelvis"]["segment"]]] = LAB @ np.asarray(table["pelvis"]["turn"], float).T
+    for row in table["joints"].values():
+        for side in ("parent", "child"):
+            neutral[index[row[side]]] = LAB @ np.asarray(row[f"{side}_turn"], float).T
+    return neutral
 
 
 def soma_isb_table() -> dict:

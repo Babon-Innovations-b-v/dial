@@ -124,18 +124,23 @@ time:
 dial from-soma gemx/squat_g07_side/soma.npz --rate 30 --out trials/Subject107/squat_g07_Cam2.npz
 ```
 
-Its `rest_global_rots` is the recording's own rest, the `rest` its soma.npz
-carries (the person posed with every rotation zero, the rest production
-subtracts); an older soma.npz without one falls back to SOMA's template zero
-pose (`src/dial/sources/soma_zero_pose_rest.json`). `build-bundle` turns each
-trial into `R_motion` with the extraction's own step 1, so the calibration
-decodes the same matrices `dial extract` does.
+Its `rest_global_rots` is the lab model's neutral for every segment the table
+covers (`dial.reference.lab_neutral_rest`): the pose at which every
+LaiUhlrich2022 coordinate is zero, each ISB frame on the world's axes. That is
+the zero of the lab model, of SCORE's MyoFullBody and of the reference alike,
+so each joint's motion reads its angle with no offset; since SOMA's joint
+frames are the same on every body, so is this rest. The other segments keep
+the recording's own `rest` (or SOMA's template zero pose,
+`src/dial/sources/soma_zero_pose_rest.json`, for an older soma.npz).
+`build-bundle` turns each trial into `R_motion` with the extraction's own
+step 1, so the calibration decodes the same matrices `dial extract` does.
 
 Because the table says how SOMA's segments give the lab model's angles,
 `dial calibrate --fixed-rest <trial.npz>` reads Phase 1 (which channel, which
 sign) and Phase 2 (the axes: the parent's ISB axes in its SOMA frame) from it
 instead of searching, takes each offset as the lab angles of that trial's
-rest, and fits only Phase 3's weights (`src/dial/calibrate/fixed.py`).
+rest (0 for the neutral), and fits only Phase 3's weights
+(`src/dial/calibrate/fixed.py`).
 Keep LabValidation as the held-out check.
 
 ## Step 2 — Run your body model

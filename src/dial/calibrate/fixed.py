@@ -13,15 +13,17 @@ parent's frame are the columns of `turn_p`: Y (the bone, twisted about), Z
 reads the component of the axis its chain turns about, with the chain's sign
 (Phase 1), and the offset is J0 read through the chain: the lab angles of the
 body's own rest. The pelvis moves about the world's axes, its rest heading
-removed. Only Phase 3's weights are left to fit, and they carry only the body
-model's own error.
+removed. Measured from the lab model's neutral (`lab_neutral_rest`, what
+`dial from-soma` writes as the rest) J0 is the identity and every offset is 0.
+Only Phase 3's weights are left to fit, and they carry only the body model's
+own error.
 """
 from __future__ import annotations
 
 import numpy as np
 
 from dial.reference.angles import chain_coordinates
-from dial.reference.table import soma_isb_table
+from dial.reference.table import FORWARD, UP, soma_isb_table
 from dial.validation.bundle import joint_base
 
 # Swing-twist component of each ISB axis: 0 the twist about Y, 1 the swing about Z, 2 the swing about X.
@@ -29,8 +31,6 @@ _COMPONENT = {0: 2, 1: 0, 2: 1}
 # The dof each component carries, in component order (the payload's `perm`), and the order string it implies.
 PERM = ("rotation", "flexion", "adduction")
 ORDER = "yzx"
-# The world's up and forward, as the reference reads the pelvis (`dial.reference.angles.reference_angles`).
-UP, FORWARD = np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])
 
 
 def _pick(chain: list[dict], coordinate: str) -> tuple[int, int]:

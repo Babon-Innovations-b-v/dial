@@ -12,7 +12,7 @@ is fitted.
 from dial.reference.angles import MIN_TRAVEL_SPEED, as_gt_rows, chain_coordinates, reference_angles
 from dial.reference.frames import landmarks_on_mesh, turns
 from dial.reference.job import job_reference
-from dial.reference.table import lab_model, soma_isb_table, table_from_turns
+from dial.reference.table import lab_model, lab_neutral_rest, soma_isb_table, table_from_turns
 
-__all__ = ["MIN_TRAVEL_SPEED", "as_gt_rows", "chain_coordinates", "job_reference", "lab_model",
+__all__ = ["MIN_TRAVEL_SPEED", "as_gt_rows", "chain_coordinates", "job_reference", "lab_model", "lab_neutral_rest",
            "landmarks_on_mesh", "reference_angles", "soma_isb_table", "table_from_turns", "turns"]
