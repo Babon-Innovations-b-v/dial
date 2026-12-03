@@ -1,0 +1,197 @@
+{
+ "source": "MOTOR's landmark set (Babon-Innovations-b-v/motor, motor/landmarks/_table.py, MIT licence): each landmark is a point on one triangle of SOMA's LOD-low mesh (SOMA-X v0.3.3 topology), found from its ISB anatomical definition (Wu et al. 2002, 2005).",
+ "landmarks": {
+  "ASIS_l": {
+   "face": 1970,
+   "barycentric": [
+    0.1252,
+    0.15773,
+    0.71708
+   ]
+  },
+  "PSIS_l": {
+   "face": 1720,
+   "barycentric": [
+    0.52676,
+    0.05597,
+    0.41727
+   ]
+  },
+  "femur_lateral_epicondyle_l": {
+   "face": 2405,
+   "barycentric": [
+    0.08483,
+    0.16668,
+    0.74849
+   ]
+  },
+  "femur_medial_epicondyle_l": {
+   "face": 2398,
+   "barycentric": [
+    0.63138,
+    0.11444,
+    0.25418
+   ]
+  },
+  "lateral_malleolus_l": {
+   "face": 3082,
+   "barycentric": [
+    0.3481,
+    0.12319,
+    0.52871
+   ]
+  },
+  "medial_malleolus_l": {
+   "face": 3201,
+   "barycentric": [
+    0.20159,
+    0.37496,
+    0.42345
+   ]
+  },
+  "humerus_lateral_epicondyle_l": {
+   "face": 1850,
+   "barycentric": [
+    0.52654,
+    0.36792,
+    0.10553
+   ]
+  },
+  "humerus_medial_epicondyle_l": {
+   "face": 1886,
+   "barycentric": [
+    0.10511,
+    0.33873,
+    0.55616
+   ]
+  },
+  "radial_styloid_l": {
+   "face": 2074,
+   "barycentric": [
+    0.3174,
+    0.08514,
+    0.59745
+   ]
+  },
+  "ulnar_styloid_l": {
+   "face": 2253,
+   "barycentric": [
+    0.63078,
+    0.26943,
+    0.09979
+   ]
+  },
+  "ASIS_r": {
+   "face": 6474,
+   "barycentric": [
+    0.71806,
+    0.15322,
+    0.12872
+   ]
+  },
+  "PSIS_r": {
+   "face": 6222,
+   "barycentric": [
+    0.41596,
+    0.05744,
+    0.52659
+   ]
+  },
+  "femur_lateral_epicondyle_r": {
+   "face": 6908,
+   "barycentric": [
+    0.08496,
+    0.74842,
+    0.16662
+   ]
+  },
+  "femur_medial_epicondyle_r": {
+   "face": 6901,
+   "barycentric": [
+    0.11413,
+    0.63151,
+    0.25436
+   ]
+  },
+  "lateral_malleolus_r": {
+   "face": 7584,
+   "barycentric": [
+    0.52834,
+    0.12357,
+    0.3481
+   ]
+  },
+  "medial_malleolus_r": {
+   "face": 7704,
+   "barycentric": [
+    0.20174,
+    0.42335,
+    0.37491
+   ]
+  },
+  "humerus_lateral_epicondyle_r": {
+   "face": 6353,
+   "barycentric": [
+    0.36854,
+    0.52613,
+    0.10533
+   ]
+  },
+  "humerus_medial_epicondyle_r": {
+   "face": 6389,
+   "barycentric": [
+    0.3392,
+    0.10453,
+    0.55626
+   ]
+  },
+  "radial_styloid_r": {
+   "face": 6577,
+   "barycentric": [
+    0.08345,
+    0.32292,
+    0.59363
+   ]
+  },
+  "ulnar_styloid_r": {
+   "face": 6756,
+   "barycentric": [
+    0.63096,
+    0.09915,
+    0.26989
+   ]
+  },
+  "jugular_notch": {
+   "face": 1099,
+   "barycentric": [
+    0.02029,
+    0.73238,
+    0.24733
+   ]
+  },
+  "spinous_C7": {
+   "face": 1187,
+   "barycentric": [
+    0.00732,
+    0.32592,
+    0.66675
+   ]
+  },
+  "xiphoid": {
+   "face": 1531,
+   "barycentric": [
+    0.01964,
+    0.87901,
+    0.10136
+   ]
+  },
+  "spinous_T8": {
+   "face": 1463,
+   "barycentric": [
+    0.00823,
+    0.24061,
+    0.75116
+   ]
+  }
+ }
+}

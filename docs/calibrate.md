@@ -77,6 +77,40 @@ Columns:
 | `dof`         | str   | one of `flexion`, `adduction`, `rotation` |
 | `value_deg`   | float | clinical angle in degrees, ISB conventions |
 
+The signs follow OpenSim's raw coordinates, as the LabValidation reference
+stores them: trunk `flexion` is `lumbar_extension` (positive leaning back),
+pelvis `flexion` is `pelvis_tilt` (negative tipping forward); every other
+flexion, adduction, internal rotation and inversion reads positive.
+
+### A synthetic cohort instead of a lab
+
+A SOMA body carries its segments' rotations exactly, so a cohort of
+generated SOMA clips (Kimodo, or anything on SOMA's rig) gives a reference
+with no measurement error, in any amount and in any plane. `dial reference`
+writes that reference straight from the clip:
+
+```bash
+dial reference clip/job.json --subject 101 --sequence walking_k001 --out gt/walking_k001.csv
+```
+
+The clip is in MOTOR's job format (job.json, its person's `rig`,
+`segments` and a `targets` .npz with `world`, frames x segments x 4 x 4,
+Y up, and the body's mesh at its bind, `points` and `faces`). Nothing is
+fitted: each ISB anatomical frame (Wu et al. 2002, 2005) is built once at
+the body's bind from bony landmarks on SOMA's skin (MOTOR's landmark set,
+`src/dial/reference/soma_landmarks.json`) and SOMA's joint centres, then
+carried by its segment through the clip; every joint is the Z-X-Y joint
+coordinate system of the child against the parent. Render each clip at its
+own rate, one video frame per clip frame, so `frame_idx` lines up, run the
+body model on the video (Step 2) and start the sequence id with its
+activity.
+
+The anatomical frames do not sit exactly where OpenSim's model frames do,
+so against LabValidation each channel keeps a constant offset (measured on
+GEM-X, before any fit: hip and knee flexion r 0.98 to 0.99, offsets of a few
+degrees). Keep LabValidation as the held-out check and read that offset as
+part of what it reports.
+
 ## Step 2 — Run your body model
 
 For each trial in the cohort, produce a per-segment world-frame

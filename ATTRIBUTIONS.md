@@ -40,6 +40,13 @@ NVIDIA Open Model License (see the Model weights section below).
 Vendored here for convenience. Any modifications we have made are listed
 in `lib/gemx/CHANGES.md` (when present).
 
+### MOTOR's landmark set (`src/dial/reference/soma_landmarks.json`)
+
+Author: Babon Innovations B.V.
+Upstream: <https://github.com/Babon-Innovations-b-v/motor>,
+`motor/landmarks/_table.py`. Licence: MIT. The rows are triangle indices and
+barycentric weights on SOMA's LOD-low mesh; no SOMA-X file is included.
+
 ### Model weights
 
 No model weights are included in this repository. `tools/fetch_weights`

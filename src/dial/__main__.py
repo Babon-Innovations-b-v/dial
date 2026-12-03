@@ -3,6 +3,7 @@
 Usage:
     dial list-calibrations
     dial extract         <input.npz>     [--calibration NAME | --mapping PATH]
+    dial reference      <job.json> --subject N --sequence ID --out GT.csv
     dial build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
                                 --gt-csv-dir PATH --bundle-out PATH
     dial calibrate       <bundle>        [--cohort COHORT] [--held-out N]
@@ -138,6 +139,28 @@ def _extract(argv: list[str]) -> int:
     return 0
 
 
+def _reference(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="dial reference")
+    parser.add_argument("job", type=Path,
+                        help="a SOMA clip in MOTOR's job format: job.json whose person "
+                             "carries rig, segments and a targets .npz (world, points, faces).")
+    parser.add_argument("--subject", type=int, required=True)
+    parser.add_argument("--sequence", required=True,
+                        help="sequence id; start it with the activity (walking, squats, "
+                             "sit_to_stand, drop_jump) so cohorts group it.")
+    parser.add_argument("--person", default=None,
+                        help="the person's name in the job (default: the first).")
+    parser.add_argument("--out", type=Path, required=True,
+                        help="output CSV in the canonical ground-truth schema.")
+    args = parser.parse_args(argv)
+    from dial.reference import job_reference
+    rows = job_reference(args.job, args.subject, args.sequence, args.person)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    rows.to_csv(args.out, index=False)
+    print(f"[reference] {rows.frame_idx.nunique()} frames, {len(rows)} rows -> {args.out}")
+    return 0
+
+
 def _build_bundle(argv: list[str]) -> int:
     from dial.validation.bundle_build import main as bb_main
     return bb_main(argv)
@@ -146,6 +169,7 @@ def _build_bundle(argv: list[str]) -> int:
 _COMMANDS = {
     "list-calibrations": _list_calibrations,
     "extract":           _extract,
+    "reference":         _reference,
     "build-bundle":      _build_bundle,
     "calibrate":         _calibrate,
     "loso":              _loso,
