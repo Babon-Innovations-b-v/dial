@@ -8,6 +8,7 @@ is exercised by the bundle-level reproduction in `docs/reproduce_paper.md`.
 Run: `pytest tools/test_validation/test_validate.py`
 """
 import numpy as np
+import pytest
 
 from dial.validation.validate import (
     LOW_SIGNAL_GT_RANGE_DEG, bootstrap_ci, per_trial_metrics, pool_dof,
@@ -89,3 +90,13 @@ def test_r_str_daggers_only_low_signal():
     assert "†" in _r_str({"r_mean": 0.30, "low_signal": True})
     assert "†" not in _r_str({"r_mean": 0.99, "low_signal": False})
     assert _r_str({"r_mean": None}).strip() == "n/a"
+
+
+@pytest.mark.parametrize("sequence_id, activity", [
+    ("walking1", "walking"), ("squats1", "squats"), ("sit_to_stand1", "sit_to_stand"),
+    ("drop_jump2", "drop_jump"), ("squat_b07", "squat"), ("sit_stand_b07", "sit_stand"),
+    ("jump_b12", "jump"), ("rigwalk_b01", "rigwalk"), ("twist_b41", "twist"),
+])
+def test_a_sequence_id_finds_its_activity_lab_or_synthetic(sequence_id, activity):
+    from dial.validation.bundle import activity_for
+    assert activity_for(sequence_id) == activity

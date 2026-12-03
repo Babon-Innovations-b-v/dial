@@ -29,6 +29,11 @@ _ACTIVITY_PREFIXES = {
     "squats":       "squats",
     "sit_to_stand": "sit_to_stand",
     "drop_jump":    "drop_jump",
+    # The synthetic cohort's clips (Kimodo, SCORE's level 1 case set), after the
+    # lab's four so a lab id such as `squats1` still finds its own bucket first.
+    **{clip: clip for clip in (
+        "kimodo", "rigwalk", "arms_raise", "reach", "squat", "running", "sit_stand", "backward",
+        "circle", "jump", "kneel", "lunge", "pickup", "sidestep", "twist")},
 }
 
 
