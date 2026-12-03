@@ -100,10 +100,21 @@ fitted: each ISB anatomical frame (Wu et al. 2002, 2005) is built once at
 the body's bind from bony landmarks on SOMA's skin (MOTOR's landmark set,
 `src/dial/reference/soma_landmarks.json`) and SOMA's joint centres, then
 carried by its segment through the clip; every joint is the Z-X-Y joint
-coordinate system of the child against the parent. Render each clip at its
-own rate, one video frame per clip frame, so `frame_idx` lines up, run the
-body model on the video (Step 2) and start the sequence id with its
-activity.
+coordinate system of the child against the parent. Film each clip (SCORE's
+`tools/casevideo` films it as a 30 Hz phone video from three cameras), run
+the body model on the video (Step 2) and start the sequence id with its
+activity. For GEM-X through SCORE (`tools/labval/on_gemx.py` writes a
+`soma.npz` per video), `dial from-soma` writes the trial file
+`build-bundle` reads, each 30 Hz frame numbered on the clip's clock by its
+time:
+
+```bash
+dial from-soma gemx/squat_g07_side/soma.npz --rate 30 --out trials/Subject107/squat_g07_Cam2.npz
+```
+
+Its `rest_global_rots` is SOMA's zero pose (`src/dial/sources/soma_zero_pose_rest.json`),
+the rest production subtracts, so the fitted table reads the same matrices
+as production's GEM-X runs.
 
 The anatomical frames do not sit exactly where OpenSim's model frames do,
 so against LabValidation each channel keeps a constant offset (measured on

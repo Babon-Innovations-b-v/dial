@@ -4,6 +4,7 @@ Usage:
     dial list-calibrations
     dial extract         <input.npz>     [--calibration NAME | --mapping PATH]
     dial reference      <job.json> --subject N --sequence ID --out GT.csv
+    dial from-soma      <soma.npz> --out DIR/SubjectN/SEQ_CamK.npz [--rate 30]
     dial build-bundle    (--gemx-output PATH | --rotations-csv-dir PATH)
                                 --gt-csv-dir PATH --bundle-out PATH
     dial calibrate       <bundle>        [--cohort COHORT] [--held-out N]
@@ -161,6 +162,19 @@ def _reference(argv: list[str]) -> int:
     return 0
 
 
+def _from_soma(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="dial from-soma")
+    parser.add_argument("soma", type=Path, help="a GEM-X SOMA body (SCORE's on_gemx.py soma.npz).")
+    parser.add_argument("--out", type=Path, required=True,
+                        help="the trial .npz, laid as <dir>/Subject<N>/<sequence>_Cam<k>.npz for build-bundle.")
+    parser.add_argument("--rate", type=float, default=30.0,
+                        help="the reference's frame rate: GEM-X's 30 Hz frames are matched to it by time.")
+    args = parser.parse_args(argv)
+    from dial.sources.soma_npz import trial_from_soma
+    print(f"[from-soma] wrote {trial_from_soma(args.soma, args.out, args.rate)}")
+    return 0
+
+
 def _build_bundle(argv: list[str]) -> int:
     from dial.validation.bundle_build import main as bb_main
     return bb_main(argv)
@@ -170,6 +184,7 @@ _COMMANDS = {
     "list-calibrations": _list_calibrations,
     "extract":           _extract,
     "reference":         _reference,
+    "from-soma":         _from_soma,
     "build-bundle":      _build_bundle,
     "calibrate":         _calibrate,
     "loso":              _loso,
