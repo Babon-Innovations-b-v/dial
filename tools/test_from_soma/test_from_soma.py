@@ -5,7 +5,9 @@ rotations and, when it carries one, a known random rest of its own, starting
 `start` seconds into its video at GEM-X's 30 Hz; its first frame stands in the
 lab model's neutral, every ISB frame on the world's axes (each segment's world
 rotation = lab axes @ its table turn transposed). The trial file must carry
-the rotations unchanged and each frame's number on the reference's clock; the
+the rotations unchanged and each frame's number on the reference's clock (a
+reference faster than the video gets every one of its frames, slerped between
+the video's, so validation filters it at its true rate); the
 segments outside the SOMA -> lab table keep the recording's own rest (else
 SOMA's template zero pose); and `build-bundle`'s reader must give the knee's
 motion from that neutral: the identity on the first frame, and on the next
@@ -55,12 +57,20 @@ def test_a_soma_body_becomes_a_trial_with_its_own_rotations_and_frames(tmp_path,
     out = trial_from_soma(soma, tmp_path / "Subject101" / "squat_b01_Cam1.npz", rate)
 
     trial = np.load(out)
-    np.testing.assert_array_equal(trial["global_rots"], world[..., :3, :3])
+    step = round(rate / 30.0)
     hand = names.index("RightHand")
     np.testing.assert_allclose(trial["rest_global_rots"][hand], rest[hand])
     assert trial["frame_idx"][0] == first_frame
-    step = round(rate / 30.0)
-    assert trial["frame_idx"][1] - trial["frame_idx"][0] == step
+    if step == 1:
+        np.testing.assert_array_equal(trial["global_rots"], world[..., :3, :3])
+    else:  # a faster reference gets every one of its frames, the video's own frames exactly, slerp between
+        np.testing.assert_array_equal(np.diff(trial["frame_idx"]), 1)
+        assert len(trial["frame_idx"]) == (frames - 1) * step + 1
+        np.testing.assert_allclose(trial["global_rots"][::step], world[..., :3, :3], atol=1e-9)
+        halfway = Rotation.from_matrix(world[0, hand, :3, :3]) * Rotation.from_rotvec(
+            (Rotation.from_matrix(world[0, hand, :3, :3]).inv() * Rotation.from_matrix(world[1, hand, :3, :3]))
+            .as_rotvec() / step)
+        np.testing.assert_allclose(trial["global_rots"][1, hand], halfway.as_matrix(), atol=1e-9)
     rows = read_npz(out, 101, "squat_b01", "Cam1")
     knee = {row["frame_idx"]: np.array([row[f"r{i}{j}"] for i in range(3) for j in range(3)]).reshape(3, 3)
             for row in rows if row["joint"] == "knee_R"}

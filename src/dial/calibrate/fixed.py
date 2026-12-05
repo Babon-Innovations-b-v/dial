@@ -7,16 +7,20 @@ model's joint is
     R_joint = (R_parent turn_p)ᵀ (R_child turn_c) = (turn_pᵀ R_motion turn_p) · J0,
     J0 = turn_pᵀ R_rest_local turn_c,
 
-so the motion is a rotation about the parent's ISB axes, which in the SOMA
-parent's frame are the columns of `turn_p`: Y (the bone, twisted about), Z
-(flexion), X (adduction). Those are the axes (Phase 2), each lab coordinate
-reads the component of the axis its chain turns about, with the chain's sign
-(Phase 1), and the offset is J0 read through the chain: the lab angles of the
-body's own rest. The pelvis moves about the world's axes, its rest heading
-removed. Measured from the lab model's neutral (`lab_neutral_rest`, what
-`dial from-soma` writes as the rest) J0 is the identity and every offset is 0.
-Only Phase 3's weights are left to fit, and they carry only the body model's
-own error.
+so the motion is the lab chain's own turns, R(a1, q1) R(a2, q2) R(a3, q3),
+about its axes carried into the SOMA parent's frame (`turn_p @ a`). It is read
+back by the Cardan decode in that same order (`decompose_custom_axes` solves
+R = R(e3) R(e2) R(e1), so e3 = a1, e2 = a2, e1 = a3): exactly the coordinates
+the lab model would give for the same rotation, at any range, which swing-twist
+is not (hip rotation drifts 6 degrees on average over squat-sized poses). A chain
+with fewer than three axes (ankle, elbow) is completed with axes square to it,
+whose turns stay informational. Those are the axes (Phase 2) and each lab
+coordinate's component and sign (Phase 1); the offset is J0 read through the
+chain, the lab angles of the body's own rest. The pelvis moves about the
+world's axes, its rest heading removed. Measured from the lab model's neutral
+(`lab_neutral_rest`, what `dial from-soma` writes as the rest) J0 is the
+identity and every offset is 0. Only Phase 3's weights are left to fit, and
+they carry only the body model's own error.
 """
 from __future__ import annotations
 
@@ -26,24 +30,39 @@ from dial.reference.angles import chain_coordinates
 from dial.reference.table import FORWARD, UP, soma_isb_table
 from dial.validation.bundle import joint_base
 
-# Swing-twist component of each ISB axis: 0 the twist about Y, 1 the swing about Z, 2 the swing about X.
-_COMPONENT = {0: 2, 1: 0, 2: 1}
-# The dof each component carries, in component order (the payload's `perm`), and the order string it implies.
-PERM = ("rotation", "flexion", "adduction")
-ORDER = "yzx"
+# The decode the table's axes are for, and the dof each Cardan component carries (the payload's `perm`): component
+# 2 is the chain's first turn (flexion), 1 its second (adduction), 0 its third (rotation).
+DECOMPOSITION = "cardan"
+PERM = ("rotation", "adduction", "flexion")
+ORDER = "yxz"
 
 
 def _pick(chain: list[dict], coordinate: str) -> tuple[int, int]:
-    """(component, sign) of the swing-twist channel a lab coordinate is read from."""
-    step = next(step for step in chain if step["coordinate"] == coordinate)
-    axis = np.asarray(step["axis"], float)
-    index = int(np.argmax(np.abs(axis)))
-    return _COMPONENT[index], int(np.sign(axis[index]) * np.sign(step["polynomial"][-2]))
+    """(component, sign) a lab coordinate is read from: its own turn in the chain (the step that moves it one for
+    one, not a coupled one), signed by that step's slope; the axis's direction is carried in the axis itself."""
+    steps = [position for position, step in enumerate(chain) if step["coordinate"] == coordinate]
+    position = next((at for at in steps if abs(abs(chain[at]["polynomial"][-2]) - 1.0) < 1e-9), steps[0])
+    return 2 - position, int(np.sign(chain[position]["polynomial"][-2]))
 
 
-def _axes(isb_columns: np.ndarray) -> list[list[float]]:
-    """(e1, e2, e3) = the ISB Y, Z and X axes."""
-    return [isb_columns[:, 1].tolist(), isb_columns[:, 2].tolist(), isb_columns[:, 0].tolist()]
+def _axes(chain: list[dict], frame: np.ndarray) -> list[list[float]]:
+    """(e1, e2, e3) for `decompose_custom_axes`: the chain's turns last to first, each axis carried into the SOMA
+    frame by `frame` (its columns the ISB axes). A one-turn chain (the elbow) is completed innermost by the bone's own
+    long axis (ISB Y) and a middle axis square to both, so a twist the body model's segment carries and the lab
+    model's does not (SOMA's forearm holds the forearm's turn, about 100 degrees in an everyday arm; the lab puts it
+    on the radius) is read off on its own turn and leaves the elbow exact. A two-turn chain (the ankle and subtalar)
+    is completed square to both its turns: its subtalar axis already leans far toward the shin's long axis, and the
+    long axis beside it would make a near-repeated axis that GEM-X's noise swings between (measured held out: ankle
+    flexion MAE 13/25 deg against 7/14)."""
+    turns = [frame @ (np.asarray(step["axis"], float) / np.linalg.norm(step["axis"])) for step in chain]
+    if len(turns) == 1:
+        long_axis = frame[:, 1] / np.linalg.norm(frame[:, 1])
+        middle = np.cross(long_axis, turns[0])
+        turns += [middle / np.linalg.norm(middle), long_axis]
+    elif len(turns) == 2:
+        across = np.cross(turns[1], turns[0])
+        turns.append(across / np.linalg.norm(across))
+    return [turn.tolist() for turn in reversed(turns)]
 
 
 def fixed_calibration(rest_names: list[str], rest: np.ndarray, table: dict | None = None
@@ -78,12 +97,12 @@ def fixed_calibration(rest_names: list[str], rest: np.ndarray, table: dict | Non
     heading = np.arctan2(-pelvis_rest[2, 0], pelvis_rest[0, 0])
     unturn = np.array([[np.cos(heading), 0.0, np.sin(heading)], [0.0, 1.0, 0.0],
                        [-np.sin(heading), 0.0, np.cos(heading)]])
-    add("pelvis", pelvis["chain"], pelvis["dofs"], _axes(lab), unturn.T @ pelvis_rest)
+    add("pelvis", pelvis["chain"], pelvis["dofs"], _axes(pelvis["chain"], lab), unturn.T @ pelvis_rest)
 
     for joint, row in table["joints"].items():
         parent_turn, child_turn = np.asarray(row["parent_turn"], float), np.asarray(row["child_turn"], float)
         rest_local = rest[index[row["parent"]]].T @ rest[index[row["child"]]]
-        add(joint, row["chain"], row["dofs"], _axes(parent_turn), parent_turn.T @ rest_local @ child_turn)
+        add(joint, row["chain"], row["dofs"], _axes(row["chain"], parent_turn), parent_turn.T @ rest_local @ child_turn)
 
     offset_by_base_dof = {key: float(np.mean(values)) for key, values in offsets.items()}
     return axes_per_side, picks, offset_by_base_dof

@@ -29,8 +29,10 @@ from dial.calibrate.lag import apply_lag, trial_lag_knee
 from dial.calibrate.phase1 import _pick_table, _score_trial
 from dial.calibrate.phase2 import _phase2_refine
 from dial.calibrate.phase3 import _phase3_linear_fit
-# swing-twist replaces Cardan as the one decomposition for every joint.
-from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+# swing-twist replaces Cardan as the one decomposition for every searched joint; the table path reads each joint in
+# its lab chain's own order (dial.calibrate.fixed).
+from dial.kinematics.decompose import decompose_custom_axes as decompose_cardan
+from dial.kinematics.decompose import decompose_swing_twist
 from dial.signals.filter import lowpass
 
 
@@ -48,7 +50,8 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
               held_out_subject: int | None = None,
               precomputed_axes: dict | None = None,
               precomputed_picks: dict | None = None,
-              fixed: tuple[dict, dict, dict] | None = None) -> dict:
+              fixed: tuple[dict, dict, dict] | None = None,
+              fit_tilt: bool = False) -> dict:
     """Run the three-phase calibration on a validation bundle.
 
     PRED and GT are both anchored to absolute mocap time via
@@ -72,7 +75,9 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
     `fixed` = (axes_per_side, picks_per_base, offset_by_base_dof) from
     `dial.calibrate.fixed.fixed_calibration`: Phases 1 and 2 and the offsets
     are read from the SOMA -> lab model table instead of searched for, and
-    Phase 3 fits only the weights.
+    Phase 3 fits only the weights. With `fit_tilt` each side's table axes
+    may also lean (Phase 2 on the table's start, `tilt_table_axes`), to take
+    up the body model's own systematic lean.
     """
     print("[calibrate] pre-fetching GT angles...")
     gt_index = bundle.load_gt_per_trial(cohort=cohort)
@@ -139,10 +144,16 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
           f"total_r={total_r:.3f}")
 
     fixed_offsets = None
+    decompose, decomposition = decompose_swing_twist, "swing_twist"
     if fixed is not None:
+        decompose, decomposition = decompose_cardan, "cardan"
         axes_per_side, refined_picks, fixed_offsets = fixed
         total_r_phase2 = total_r
         print("[calibrate] Phases 1-2 and offsets FIXED: read from the SOMA -> lab model table")
+        if fit_tilt:
+            from dial.calibrate.phase2 import tilt_table_axes
+            print("[calibrate] Phase 2 on the table's axes: fitting each side's lean ...")
+            axes_per_side = tilt_table_axes(axes_per_side, refined_picks, joint_cache, decompose)
     elif precomputed_axes is not None:
         # Fast Phase-3-only re-run ( follow-up): reuse saved Phase-2
         # axes + picks and skip the heavy L-BFGS axis refinement. Phase 1 still
@@ -160,7 +171,7 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
               f"(Δ={delta:+.3f} vs Phase 1)")
 
     scale_by_base_dof, offset_by_base_dof, weights_by_base_dof = _phase3_linear_fit(
-        refined_picks, axes_per_side, joint_cache, fixed_offsets)
+        refined_picks, axes_per_side, joint_cache, fixed_offsets, decompose=decompose)
 
     held_out_block = None
     if held_out_subject is not None:
@@ -174,6 +185,7 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
                 scale_by_base_dof=scale_by_base_dof,
                 offset_by_base_dof=offset_by_base_dof,
                 weights_by_base_dof=weights_by_base_dof,
+                decompose=decompose,
             )
 
     fit_source = (
@@ -187,6 +199,7 @@ def calibrate(bundle: Bundle, cohort: str | None = None,
         scale_by_base_dof=scale_by_base_dof,
         offset_by_base_dof=offset_by_base_dof,
         weights_by_base_dof=weights_by_base_dof,
+        decomposition=decomposition,
     )
 
 
@@ -204,6 +217,7 @@ def _evaluate_held_out(
     scale_by_base_dof: dict[tuple[str, str], float] | None = None,
     offset_by_base_dof: dict[tuple[str, str], float] | None = None,
     weights_by_base_dof: dict[tuple[str, str], tuple[float, float, float]] | None = None,
+    decompose=decompose_swing_twist,
 ) -> dict:
     """Score the held-out subject's trials with the fitted axes + Phase 1
     picks + Phase 3 weights / offsets.
@@ -251,6 +265,7 @@ def _evaluate_held_out(
             offsets_by_dof, scales_by_dof=scales_by_dof,
             weights_by_dof=weights_by_dof,
             axes_by_side={side: axes_per_side[side] for side in sides if side in axes_per_side},
+            decompose=decompose,
         )
         joint_block: dict = {}
         for (side, dof_name), cell in per_dof.items():
@@ -282,6 +297,7 @@ def _held_out_production_metrics(
     scales_by_dof: dict[str, float] | None = None,
     weights_by_dof: dict[str, tuple[float, float, float]] | None = None,
     axes_by_side: dict[str, list[list[float]]] | None = None,
+    decompose=decompose_swing_twist,
 ) -> dict[tuple[str, str], dict]:
     """Production-side r, RMSE, bias per (side, DOF) on the held-out cache.
 
@@ -311,7 +327,7 @@ def _held_out_production_metrics(
             if not valid.any():
                 continue
             R_clean = mats[valid]
-            q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+            q_rad = decompose(R_clean, e1, e2, e3)
             q_deg = np.full((len(mats), 3), np.nan)
             q_deg[valid] = np.degrees(q_rad)
             # Lock flag from middle-axis (index 1) — matches production.
@@ -403,6 +419,7 @@ def _picks_to_payload(
     scale_by_base_dof: dict[tuple[str, str], float] | None = None,
     offset_by_base_dof: dict[tuple[str, str], float] | None = None,
     weights_by_base_dof: dict[tuple[str, str], tuple[float, float, float]] | None = None,
+    decomposition: str = "swing_twist",
 ) -> dict:
     """Build the JSON payload from search picks.
 
@@ -475,7 +492,7 @@ def _picks_to_payload(
                     })
             entry: dict = {
                 "order": order,
-                "decomposition": "swing_twist",  # one decode for every joint
+                "decomposition": decomposition,
                 "lock_threshold": 0.05,
             }
             if axes_per_side is not None and side in axes_per_side:

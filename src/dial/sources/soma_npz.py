@@ -41,9 +41,25 @@ def trial_from_soma(soma_path: str | Path, out_path: str | Path, rate: float = G
     from dial.reference.table import lab_neutral_rest
     rest = lab_neutral_rest(names, rest)
     times = start + np.arange(len(world)) / GEMX_FPS
-    frame_idx = np.rint(times * rate).astype(int)
+    frame_idx, rotations = _on_reference_frames(times, world[..., :3, :3], rate)
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(out_path, frame_idx=frame_idx, joint_names=np.array(names), global_rots=world[..., :3, :3],
+    np.savez_compressed(out_path, frame_idx=frame_idx, joint_names=np.array(names), global_rots=rotations,
                         rest_global_rots=rest)
     return out_path
+
+
+def _on_reference_frames(times: np.ndarray, rotations: np.ndarray, rate: float) -> tuple[np.ndarray, np.ndarray]:
+    """GEM-X's 30 Hz rotations (frames x joints x 3 x 3) on the reference's frames: every frame between the first and
+    the last video frame, each joint slerped between its two neighbouring video frames. Validation filters a trial at
+    the reference's rate, so a prediction left at one sample in three would be smoothed three times too hard. A rate
+    at or below GEM-X's keeps the video frames, matched by time."""
+    if rate <= GEMX_FPS or len(times) < 2:
+        return np.rint(times * rate).astype(int), rotations
+    from scipy.spatial.transform import Rotation, Slerp
+    frame_idx = np.arange(int(np.ceil(times[0] * rate - 1e-9)), int(np.floor(times[-1] * rate + 1e-9)) + 1)
+    at = np.clip(frame_idx / rate, times[0], times[-1])
+    out = np.empty((len(frame_idx), rotations.shape[1], 3, 3))
+    for joint in range(rotations.shape[1]):
+        out[:, joint] = Slerp(times, Rotation.from_matrix(rotations[:, joint]))(at).as_matrix()
+    return frame_idx, out

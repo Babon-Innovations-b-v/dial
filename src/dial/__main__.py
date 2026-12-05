@@ -71,6 +71,9 @@ def _calibrate(argv: list[str]) -> int:
                         help="a trial .npz whose rest_global_rots is the bodies' rest: read Phases 1-2 and the "
                              "offsets from the SOMA -> lab model table (dial.calibrate.fixed) and fit only the "
                              "weights.")
+    parser.add_argument("--fit-tilt", action="store_true",
+                        help="with --fixed-rest: let each side's table axes lean to fit the bundle (Phase 2 on the "
+                             "table's start), for the body model's own systematic lean.")
     args = parser.parse_args(argv)
     import numpy as np
     from dial.validation.bundle import Bundle
@@ -82,7 +85,7 @@ def _calibrate(argv: list[str]) -> int:
         with np.load(args.fixed_rest) as trial:
             fixed = fixed_calibration([str(name) for name in trial["joint_names"]], trial["rest_global_rots"])
     payload = calibrate(bundle, cohort=args.cohort,
-                        held_out_subject=args.held_out, fixed=fixed)
+                        held_out_subject=args.held_out, fixed=fixed, fit_tilt=args.fit_tilt)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, indent=2))
     print(f"[calibrate] {len(payload['joints'])} joints, "

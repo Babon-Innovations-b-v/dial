@@ -32,13 +32,15 @@ from collections import defaultdict
 import numpy as np
 
 from dial.calibrate.lag import apply_lag
-# swing-twist replaces Cardan as the one decomposition for every joint.
-from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+# swing-twist replaces Cardan as the one decomposition for every searched joint; the table path passes its own.
+from dial.kinematics.decompose import decompose_swing_twist
 
 # Ridge strength for the per-DOF weight fit. Bounds the ill-conditioned
 # hinge weights (collinear 1-DOF channels) so deep bends extrapolate instead of
 # blowing up; no held-out accuracy cost. Tuned on the pooled per-DOF frame count.
 _RIDGE_LAMBDA = 1e5
+# How near its middle turn's +-90 deg a Cardan-read frame may come and still teach the weights (deg).
+_NEAR_LOCK_DEG = 70.0
 
 
 def _phase3_linear_fit(
@@ -46,6 +48,7 @@ def _phase3_linear_fit(
     axes_per_side: dict[str, list[list[float]]],
     joint_cache: dict[str, list[tuple]],
     fixed_offsets: dict[tuple[str, str], float] | None = None,
+    decompose=decompose_swing_twist,
 ) -> tuple[
     dict[tuple[str, str], float],
     dict[tuple[str, str], float],
@@ -102,9 +105,14 @@ def _phase3_linear_fit(
                 if not valid.any():
                     continue
                 R_clean = mats[valid]
-                q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+                q_rad = decompose(R_clean, e1, e2, e3)
                 q_deg = np.full((len(mats), 3), np.nan)
                 q_deg[valid] = np.degrees(q_rad)
+                if decompose is not decompose_swing_twist:
+                    # A Cardan read near its middle turn's +-90 deg (an arm straight out to the side, read as flexion
+                    # then adduction) splits one pose between the outer two turns any way it likes: such frames
+                    # teach the weights noise, so they are left out of the fit.
+                    q_deg[np.abs(q_deg[:, 1]) > _NEAR_LOCK_DEG] = np.nan
                 for dof_name, gt_pair in gt_dofs.items():
                     pick = picks_dict.get((side, dof_name))
                     if pick is None:
@@ -146,7 +154,11 @@ def _phase3_linear_fit(
             # exploding. λ=1e5 tuned on the pooled per-DOF frame counts..
             if fixed_offsets is not None and (base, dof_name) in fixed_offsets:
                 offset = float(fixed_offsets[(base, dof_name)])
-                beta = np.linalg.solve(xs.T @ xs + _RIDGE_LAMBDA * np.eye(3), xs.T @ (ys - offset))
+                # The table already names the answer (1 on its own component): shrink toward it, not toward 0.
+                fields = next((picks_dict[(s, dof_name)] for s in sides if (s, dof_name) in picks_dict), None)
+                prior = np.eye(3)[fields["idx"]] if fields is not None else np.zeros(3)
+                beta = np.linalg.solve(xs.T @ xs + _RIDGE_LAMBDA * np.eye(3),
+                                       xs.T @ (ys - offset) + _RIDGE_LAMBDA * prior)
             else:
                 X = np.column_stack([xs, np.ones(n_pts)])           # (N, 4)
                 reg = np.diag([_RIDGE_LAMBDA, _RIDGE_LAMBDA, _RIDGE_LAMBDA, 0.0])

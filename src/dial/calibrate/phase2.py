@@ -23,8 +23,8 @@ from scipy import optimize, stats
 
 from dial.validation.bundle import joint_base
 from dial.calibrate.lag import apply_lag
-# swing-twist replaces Cardan as the one decomposition for every joint.
-from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_axes
+# swing-twist replaces Cardan as the one decomposition for every searched joint; the table path passes its own.
+from dial.kinematics.decompose import decompose_swing_twist
 
 
 # Tangent-plane parameter bound (rad). 1.0 rad ≈ 57° leaves headroom
@@ -34,6 +34,9 @@ from dial.kinematics.decompose import decompose_swing_twist as decompose_custom_
 _PHASE2_TANGENT_BOUND = 1.0
 _PHASE2_MAX_ITER = 80
 _PHASE2_MIN_DET = 0.1
+# How far the table path lets each of its lab axes lean (rad, ~20 deg): room for the body model's own systematic lean,
+# not enough to swap one plane for another.
+_TILT_BOUND = 0.35
 
 
 # Body-frame axes per Cardan order (used to init Phase 2 from Phase 1).
@@ -82,6 +85,7 @@ def _phase2_score(
     e1: np.ndarray, e2: np.ndarray, e3: np.ndarray,
     base_picks: dict,
     cache_by_side: dict[str, list[tuple]],
+    decompose=decompose_swing_twist,
 ) -> tuple[float, dict]:
     """Decompose with (e1, e2, e3), accumulate Pearson r + bias + centered
     RMSE per (side, DOF).
@@ -109,7 +113,7 @@ def _phase2_score(
             if not valid.any():
                 continue
             R_clean = mats[valid]
-            q_rad = decompose_custom_axes(R_clean, e1, e2, e3)
+            q_rad = decompose(R_clean, e1, e2, e3)
             q_deg = np.full((len(mats), 3), np.nan)
             q_deg[valid] = np.degrees(q_rad)
             for dof_name, gt_pair in gt_dofs.items():
@@ -155,6 +159,47 @@ def _phase2_score(
         }
         total += r_mean
     return total, per_dof
+
+
+def _tilt_one_side(args: tuple) -> tuple:
+    """One side's table axes leaned to the least centred RMSE over its dofs (L-BFGS-B, bounded): (side, axes,
+    rmse before, rmse after)."""
+    side, start, picks, cache, decompose = args
+    start = tuple(np.asarray(axis, float) for axis in start)
+    tangents = tuple(_tangent_basis(axis) for axis in start)
+
+    def rmse(params):
+        _r, per_dof = _phase2_score(*_axes_from_params(params, start, tangents), picks, {side: cache}, decompose)
+        return sum(cell["mean_centered_rmse"] for cell in per_dof.values()) if per_dof else 1e6
+
+    before = rmse(np.zeros(6))
+    starts = [np.zeros(6)] + list(np.random.default_rng(42).uniform(-_TILT_BOUND / 2, _TILT_BOUND / 2, (2, 6)))
+    best = min((optimize.minimize(rmse, x0=x0, method="L-BFGS-B", bounds=[(-_TILT_BOUND, _TILT_BOUND)] * 6,
+                                  options={"maxiter": _PHASE2_MAX_ITER, "ftol": 1e-5, "gtol": 1e-4})
+                for x0 in starts), key=lambda result: result.fun)
+    if best.fun >= before - 1e-3:
+        return side, [list(axis) for axis in start], before, before
+    return side, [list(axis) for axis in _axes_from_params(best.x, start, tangents)], before, float(best.fun)
+
+
+def tilt_table_axes(axes_per_side: dict, picks_per_base: dict, joint_cache: dict, decompose) -> dict:
+    """The table's axes per side, each leaned to fit the cache (the body model's own systematic lean); the picks
+    and the offsets stay the table's."""
+    jobs = []
+    for _base, (_order, _perm, picks) in sorted(picks_per_base.items()):
+        for side in sorted({side for side, _dof in picks}):
+            if side in axes_per_side and joint_cache.get(side):
+                jobs.append((side, axes_per_side[side], {key: value for key, value in picks.items()
+                                                          if key[0] == side}, joint_cache[side], decompose))
+    tilted = dict(axes_per_side)
+    with ProcessPoolExecutor(max_workers=min(len(jobs), 8) or 1) as pool:
+        for side, axes, before, after in pool.map(_tilt_one_side, jobs):
+            lean = [np.degrees(np.arccos(np.clip(np.dot(new, old), -1, 1)))
+                    for new, old in zip(axes, axes_per_side[side])]
+            print(f"[calibrate]   tilt {side:<11} centred RMSE {before:6.2f} -> {after:6.2f}  "
+                  f"lean ({lean[0]:.1f}, {lean[1]:.1f}, {lean[2]:.1f}) deg", flush=True)
+            tilted[side] = axes
+    return tilted
 
 
 def _phase2_refine_one_base(args: tuple) -> tuple:
