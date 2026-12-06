@@ -74,6 +74,9 @@ def _calibrate(argv: list[str]) -> int:
     parser.add_argument("--fit-tilt", action="store_true",
                         help="with --fixed-rest: let each side's table axes lean to fit the bundle (Phase 2 on the "
                              "table's start), for the body model's own systematic lean.")
+    parser.add_argument("--free-offsets", action="store_true",
+                        help="with --fixed-rest: fit each offset as a free intercept instead of the table's zero, "
+                             "for a reference whose neutral is not the table's (motor's model angles).")
     args = parser.parse_args(argv)
     import numpy as np
     from dial.validation.bundle import Bundle
@@ -84,6 +87,8 @@ def _calibrate(argv: list[str]) -> int:
     if args.fixed_rest is not None:
         with np.load(args.fixed_rest) as trial:
             fixed = fixed_calibration([str(name) for name in trial["joint_names"]], trial["rest_global_rots"])
+        if args.free_offsets:
+            fixed = (*fixed[:2], None)
     payload = calibrate(bundle, cohort=args.cohort,
                         held_out_subject=args.held_out, fixed=fixed, fit_tilt=args.fit_tilt)
     args.output.parent.mkdir(parents=True, exist_ok=True)
